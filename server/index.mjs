@@ -882,6 +882,7 @@ const server = http.createServer(async (req, res) => {
         modelOverride: body.model || '',
         skillOverride: body.skillOverride || 'auto',
         roleId: body.roleId || 'senior_dev',
+        attachments: Array.isArray(body.attachments) ? body.attachments : [],
         currentModel: body.currentModel || null,
         activeScope: body.activeScope || 'root',
         history: body.history || [],
@@ -1144,6 +1145,7 @@ const server = http.createServer(async (req, res) => {
         collectionHint: body.collectionHint || '',
         skillOverride: body.skillOverride || 'auto',
         roleId: body.roleId || 'senior_dev',
+        attachments: Array.isArray(body.attachments) ? body.attachments : [],
       });
       return sendJson(res, 200, result);
     }

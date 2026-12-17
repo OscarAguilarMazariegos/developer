@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import { Bot, Database, Send, Sparkles, Trash2, CheckCircle2, Loader2, PanelRightClose, Settings, Undo2, RefreshCw, History, Eye } from 'lucide-react';
+import { Bot, Database, Send, Sparkles, Trash2, CheckCircle2, Loader2, PanelRightClose, Settings, Undo2, RefreshCw, History, Eye, Mic, MicOff, Volume2, VolumeX, Paperclip } from 'lucide-react';
 import { groupSkillsByTech } from '../skillsTech.js';
+import { readFilesAsAttachments, speakText, stopSpeaking, startVoiceDictation } from '../mediaVoiceUtils.js';
 
 async function parseJsonSafe(res) {
   const raw = await res.text();
@@ -69,9 +70,15 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
   const [historyOpen, setHistoryOpen] = useState(false);
   const [snapshotsHistory, setSnapshotsHistory] = useState([]);
   const [expandedDiffs, setExpandedDiffs] = useState({});
+  const [attachments, setAttachments] = useState([]);
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [speakingIdx, setSpeakingIdx] = useState(null);
+  const [listening, setListening] = useState(false);
   const [error, setError] = useState('');
   const endRef = useRef(null);
   const lastExternalPromptIdRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const recognitionRef = useRef(null);
 
   const refreshLatestSnapshot = () => {
     fetch('/api/copilot/snapshots')
@@ -142,15 +149,66 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
     sendPrompt(externalPrompt.text, externalPrompt.skillOverride);
   }, [externalPrompt]);
 
+  const handleFilesSelected = async (fileList) => {
+    try {
+      const added = await readFilesAsAttachments(fileList);
+      if (added.length > 0) setAttachments((prev) => [...prev, ...added]);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleToggleDictation = () => {
+    if (listening) {
+      recognitionRef.current?.stop?.();
+      setListening(false);
+      return;
+    }
+    setError('');
+    const rec = startVoiceDictation({
+      onResult: (transcript) => {
+        setInput((prev) => (prev ? `${prev.trim()} ${transcript}` : transcript));
+      },
+      onEnd: () => setListening(false),
+      onError: (msg) => setError(msg),
+    });
+    if (rec) {
+      recognitionRef.current = rec;
+      setListening(true);
+    }
+  };
+
+  const handleSpeakMessage = (msgIdx, text) => {
+    if (speakingIdx === msgIdx) {
+      stopSpeaking();
+      setSpeakingIdx(null);
+      return;
+    }
+    speakText(text, {
+      onStart: () => setSpeakingIdx(msgIdx),
+      onEnd: () => setSpeakingIdx(null),
+    });
+  };
+
   const sendPrompt = async (overrideText = null, overrideSkill = null) => {
     const text = (overrideText ?? input).trim();
-    if (!text || loading) return;
+    if (!text && attachments.length === 0) return;
+    if (loading) return;
+    const effectiveText = text || 'Analiza los archivos o imágenes adjuntas y dime qué cambios recomiendas o aplícalos.';
     const skillToUse = overrideSkill || selectedSkill;
+    const currentAttachments = overrideText ? [] : attachments;
 
-    const userMsg = { role: 'user', text };
+    const userMsg = {
+      role: 'user',
+      text: effectiveText,
+      attachmentNames: currentAttachments.map((a) => a.name),
+    };
     const nextHistory = [...messages, userMsg];
     setMessages(nextHistory);
-    if (!overrideText) setInput('');
+    if (!overrideText) {
+      setInput('');
+      setAttachments([]);
+    }
     setLoading(true);
     setError('');
 
@@ -159,7 +217,7 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          prompt: text,
+          prompt: effectiveText,
           model: selectedModel || undefined,
           skillOverride: skillToUse,
           roleId: selectedRole,
@@ -167,13 +225,19 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
           activeScope,
           history: messages.map((m) => ({ role: m.role, text: m.text })),
           useRag,
+          attachments: currentAttachments.map(({ name, mimeType, dataBase64, textContent }) => ({
+            name,
+            mimeType,
+            dataBase64,
+            textContent,
+          })),
         }),
       });
       const data = await parseJsonSafe(res);
       if (!res.ok) {
         throw new Error(data.error || 'Error al consultar a Jarvis Copilot');
       }
-      setMessages([
+      const nextMsgs = [
         ...nextHistory,
         {
           role: 'assistant',
@@ -187,7 +251,11 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
           detectedTech: data.detectedTech || '',
           model: data.model,
         },
-      ]);
+      ];
+      setMessages(nextMsgs);
+      if (autoSpeak && data.text) {
+        handleSpeakMessage(nextMsgs.length - 1, data.text);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -428,6 +496,22 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
           <button
             type="button"
             onClick={() => {
+              if (autoSpeak) stopSpeaking();
+              setAutoSpeak((v) => !v);
+            }}
+            title="Activar/desactivar lectura automática en voz alta (Text-to-Voice)"
+            className={`px-2 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
+              autoSpeak
+                ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
+                : 'border-slate-700 bg-slate-800 text-slate-400'
+            }`}
+          >
+            {autoSpeak ? <Volume2 className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />}
+            Voz
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setMessages([]);
               setError('');
             }}
@@ -496,6 +580,17 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
                   </span>
                 ))}
               </div>
+              {m.role === 'assistant' && (
+                <button
+                  type="button"
+                  onClick={() => handleSpeakMessage(idx, m.text)}
+                  title={speakingIdx === idx ? 'Detener lectura' : 'Escuchar respuesta en voz alta'}
+                  className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-900 hover:border-sky-500/40 text-slate-300 text-[10px] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  {speakingIdx === idx ? <VolumeX className="w-3 h-3 text-rose-400" /> : <Volume2 className="w-3 h-3 text-sky-300" />}
+                  {speakingIdx === idx ? 'Detener' : 'Escuchar'}
+                </button>
+              )}
               {m.ragSummary && (
                 <span className="text-[10px] text-emerald-400 font-mono">
                   RAG: {m.ragSummary.coleccionesAcsel} acsel · {m.ragSummary.nodeFiles} node · {m.ragSummary.dotnetFiles} .net
@@ -508,6 +603,15 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
                 ? m.text.replace(/```json[\s\S]*?```/gi, '').trim()
                 : m.text}
             </div>
+            {m.attachmentNames?.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {m.attachmentNames.map((n, aIdx) => (
+                  <span key={aIdx} className="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[10px] font-mono">
+                    📎 {n}
+                  </span>
+                ))}
+              </div>
+            )}
 
             {m.plan && (
               <div className="mt-3 p-3 rounded-xl border border-amber-500/40 bg-slate-900 space-y-2">
@@ -663,29 +767,91 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
           e.preventDefault();
           sendPrompt();
         }}
-        className="p-3 border-t border-slate-800 flex items-end gap-2"
+        className="p-3 border-t border-slate-800 space-y-2"
       >
-        <textarea
-          rows={2}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              sendPrompt();
-            }
-          }}
-          placeholder="Pídele a Jarvis editar campos, fórmulas, rollups o crear un formulario... (Shift+Enter para nueva línea)"
-          className="flex-1 resize-y min-h-[48px] max-h-[160px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 leading-relaxed"
-        />
-        <button
-          type="submit"
-          disabled={loading || !input.trim()}
-          className="px-3.5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-        >
-          <Send className="w-3.5 h-3.5" />
-          Enviar
-        </button>
+        {attachments.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {attachments.map((att) => (
+              <div
+                key={att.id}
+                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-700 bg-slate-950 text-[11px] text-slate-200"
+              >
+                {att.previewUrl && (
+                  <img src={att.previewUrl} alt={att.name} className="w-5 h-5 rounded object-cover" />
+                )}
+                <span className="max-w-[140px] truncate font-mono">{att.name}</span>
+                <button
+                  type="button"
+                  onClick={() => setAttachments((prev) => prev.filter((a) => a.id !== att.id))}
+                  className="text-slate-400 hover:text-rose-400 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="flex items-end gap-1.5">
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files?.length) handleFilesSelected(e.target.files);
+              e.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Adjuntar archivos o imágenes (también puedes pegar capturas con Ctrl/Cmd+V)"
+            className="p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:border-sky-500/40 text-slate-300 hover:text-sky-300 cursor-pointer shrink-0"
+          >
+            <Paperclip className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleDictation}
+            title={listening ? 'Detener dictado' : 'Dictar por voz (Voice-to-Text)'}
+            className={`p-2.5 rounded-xl border cursor-pointer shrink-0 transition-colors ${
+              listening
+                ? 'border-rose-500/60 bg-rose-500/20 text-rose-300 animate-pulse'
+                : 'border-slate-700 bg-slate-800/80 hover:border-sky-500/40 text-slate-300 hover:text-sky-300'
+            }`}
+          >
+            {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+          </button>
+          <textarea
+            rows={2}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onPaste={(e) => {
+              const items = Array.from(e.clipboardData?.items || []);
+              const files = items.filter((it) => it.kind === 'file').map((it) => it.getAsFile()).filter(Boolean);
+              if (files.length > 0) {
+                e.preventDefault();
+                handleFilesSelected(files);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendPrompt();
+              }
+            }}
+            placeholder="Pídele a Jarvis editar campos, o pega/adjunta una imagen o archivo... (Shift+Enter nueva línea)"
+            className="flex-1 resize-y min-h-[48px] max-h-[160px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 leading-relaxed"
+          />
+          <button
+            type="submit"
+            disabled={loading || (!input.trim() && attachments.length === 0)}
+            className="px-3.5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Send className="w-3.5 h-3.5" />
+            Enviar
+          </button>
+        </div>
       </form>
 
       {historyOpen && (

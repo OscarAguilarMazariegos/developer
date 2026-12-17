@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { walkSourceFiles, findRelevantSourceSnippets } from './sourcesService.mjs';
-import { selectSkillsForContext } from './skillsService.mjs';
+import { selectSkillsForContext, buildGeminiParts } from './skillsService.mjs';
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
@@ -284,6 +284,7 @@ export async function runOraculoQuery({
   collectionHint = '',
   skillOverride = 'auto',
   roleId = 'senior_dev',
+  attachments = [],
 }) {
   const ctx = await getOraculoContext({
     getAcselDb,
@@ -351,7 +352,7 @@ ${query}`;
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        contents: [{ role: 'user', parts: buildGeminiParts(prompt, attachments) }],
         generationConfig: { temperature: 0.25, maxOutputTokens: 8192 },
       }),
     });

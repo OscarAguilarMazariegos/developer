@@ -8,8 +8,11 @@ import {
   Layers,
   Loader2,
   LogOut,
+  Mic,
+  MicOff,
   Moon,
   PanelRightOpen,
+  Paperclip,
   Plus,
   RefreshCw,
   Rocket,
@@ -18,6 +21,8 @@ import {
   Sparkles,
   Sun,
   Table2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import JarvisCopilot from './components/JarvisCopilot.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
@@ -25,6 +30,7 @@ import LandingLogin from './components/LandingLogin.jsx';
 import SkillsPlaybook from './components/SkillsPlaybook.jsx';
 import { getSkinTheme } from './themeSkins.js';
 import { groupSkillsByTech } from './skillsTech.js';
+import { readFilesAsAttachments, speakText, stopSpeaking, startVoiceDictation } from './mediaVoiceUtils.js';
 
 const EMPTY_SCHEMA = {
   coleccion: 'nuevo_catalogo',
@@ -89,7 +95,13 @@ export default function App() {
   const [expertRoles, setExpertRoles] = useState([]);
   const [ragSkillOverride, setRagSkillOverride] = useState('auto');
   const [ragSkillOptions, setRagSkillOptions] = useState({ builtIn: [], custom: [] });
+  const [ragAttachments, setRagAttachments] = useState([]);
+  const [ragListening, setRagListening] = useState(false);
+  const [ragSpeaking, setRagSpeaking] = useState(false);
+  const [ragAutoSpeak, setRagAutoSpeak] = useState(false);
   const [ragLoading, setRagLoading] = useState(false);
+  const ragFileInputRef = useRef(null);
+  const ragRecRef = useRef(null);
 
   // Explorador de fuentes Node.js / .NET / Forms
   const [sourceTarget, setSourceTarget] = useState('node');
@@ -448,27 +460,83 @@ export default function App() {
     }
   };
 
+  const handleRagFilesSelected = async (fileList) => {
+    try {
+      const added = await readFilesAsAttachments(fileList);
+      if (added.length > 0) setRagAttachments((prev) => [...prev, ...added]);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleRagToggleDictation = () => {
+    if (ragListening) {
+      ragRecRef.current?.stop?.();
+      setRagListening(false);
+      return;
+    }
+    const rec = startVoiceDictation({
+      onResult: (transcript) => {
+        setRagQuery((prev) => (prev ? `${prev.trim()} ${transcript}` : transcript));
+      },
+      onEnd: () => setRagListening(false),
+      onError: () => setRagListening(false),
+    });
+    if (rec) {
+      ragRecRef.current = rec;
+      setRagListening(true);
+    }
+  };
+
+  const handleRagSpeak = (textToRead) => {
+    if (ragSpeaking) {
+      stopSpeaking();
+      setRagSpeaking(false);
+      return;
+    }
+    speakText(textToRead, {
+      onStart: () => setRagSpeaking(true),
+      onEnd: () => setRagSpeaking(false),
+    });
+  };
+
   const runOraculoWithSkills = async (overrideSkill = ragSkillOverride, overrideRole = ragRoleId) => {
-    if (!ragQuery.trim() || ragLoading) return;
+    if ((!ragQuery.trim() && ragAttachments.length === 0) || ragLoading) return;
+    const effectiveQuery = ragQuery.trim() || 'Analiza los archivos o imágenes adjuntas en el contexto de Atlas.';
     setRagLoading(true);
     setRagAnswer('');
     setRagSkillsUsed([]);
     setRagActiveRole(null);
+    stopSpeaking();
+    setRagSpeaking(false);
     try {
       const res = await fetch('/api/oraculo/query', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          query: ragQuery,
+          query: effectiveQuery,
           collectionHint: selectedProgram?.slug || '',
           skillOverride: overrideSkill || 'auto',
           roleId: overrideRole || 'senior_dev',
+          attachments: ragAttachments.map(({ name, mimeType, dataBase64, textContent }) => ({
+            name,
+            mimeType,
+            dataBase64,
+            textContent,
+          })),
         }),
       });
       const data = await res.json();
-      setRagAnswer(data.answer || data.error || 'Sin respuesta');
+      const answerText = data.answer || data.error || 'Sin respuesta';
+      setRagAnswer(answerText);
       setRagSkillsUsed(Array.isArray(data.skillsUsed) ? data.skillsUsed : []);
       setRagActiveRole(data.activeRole || null);
+      if (ragAutoSpeak && data.answer) {
+        speakText(data.answer, {
+          onStart: () => setRagSpeaking(true),
+          onEnd: () => setRagSpeaking(false),
+        });
+      }
     } catch (err) {
       setRagAnswer(`Error: ${err.message}`);
     } finally {
@@ -1246,14 +1314,90 @@ export default function App() {
                   })}
                 </div>
               )}
-              <form onSubmit={handleOraculoQuery} className="flex flex-wrap gap-2">
+              {ragAttachments.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {ragAttachments.map((att) => (
+                    <div
+                      key={att.id}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-950 text-[11px] text-slate-200"
+                    >
+                      {att.previewUrl && (
+                        <img src={att.previewUrl} alt={att.name} className="w-5 h-5 rounded object-cover" />
+                      )}
+                      <span className="max-w-[160px] truncate font-mono">{att.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => setRagAttachments((prev) => prev.filter((a) => a.id !== att.id))}
+                        className="text-slate-400 hover:text-rose-400 cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <form onSubmit={handleOraculoQuery} className="flex flex-wrap gap-2 items-center">
+                <input
+                  ref={ragFileInputRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files?.length) handleRagFilesSelected(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => ragFileInputRef.current?.click()}
+                  title="Adjuntar cualquier archivo o imagen (también puedes pegar con Ctrl/Cmd+V)"
+                  className="p-2 rounded-xl border border-slate-700 bg-slate-950 hover:border-sky-500/40 text-slate-300 hover:text-sky-300 cursor-pointer"
+                >
+                  <Paperclip className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRagToggleDictation}
+                  title={ragListening ? 'Detener dictado' : 'Dictar consulta por voz (Voice-to-Text)'}
+                  className={`p-2 rounded-xl border cursor-pointer transition-colors ${
+                    ragListening
+                      ? 'border-rose-500/60 bg-rose-500/20 text-rose-300 animate-pulse'
+                      : 'border-slate-700 bg-slate-950 hover:border-sky-500/40 text-slate-300 hover:text-sky-300'
+                  }`}
+                >
+                  {ragListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                </button>
                 <input
                   type="text"
                   value={ragQuery}
                   onChange={(e) => setRagQuery(e.target.value)}
-                  placeholder="Ej: ¿Qué campos tienen las colecciones de pólizas o clientes en acsel?"
+                  onPaste={(e) => {
+                    const items = Array.from(e.clipboardData?.items || []);
+                    const files = items.filter((it) => it.kind === 'file').map((it) => it.getAsFile()).filter(Boolean);
+                    if (files.length > 0) {
+                      e.preventDefault();
+                      handleRagFilesSelected(files);
+                    }
+                  }}
+                  placeholder="Consulta a Oráculo o pega/adjunta una imagen o archivo..."
                   className="flex-1 min-w-[240px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
                 />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (ragAutoSpeak) stopSpeaking();
+                    setRagAutoSpeak((v) => !v);
+                  }}
+                  title="Lectura automática en voz alta (Text-to-Voice)"
+                  className={`px-2.5 py-2 rounded-xl border text-xs inline-flex items-center gap-1 cursor-pointer ${
+                    ragAutoSpeak
+                      ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
+                      : 'border-slate-700 bg-slate-950 text-slate-400'
+                  }`}
+                >
+                  {ragAutoSpeak ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                  Voz
+                </button>
                 <select
                   value={ragSkillOverride}
                   onChange={(e) => setRagSkillOverride(e.target.value)}
@@ -1294,7 +1438,7 @@ export default function App() {
               </form>
               {ragAnswer && (
                 <div className="p-4 rounded-xl border border-slate-800 bg-slate-950/70 text-xs space-y-2.5">
-                  {(ragActiveRole || ragSkillsUsed.length > 0) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {ragActiveRole && (
                         <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[10px] font-semibold">
@@ -1315,7 +1459,15 @@ export default function App() {
                         </>
                       )}
                     </div>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() => handleRagSpeak(ragAnswer)}
+                      className="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-900 hover:border-sky-500/40 text-slate-300 text-[11px] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                    >
+                      {ragSpeaking ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5 text-sky-300" />}
+                      {ragSpeaking ? 'Detener' : 'Escuchar'}
+                    </button>
+                  </div>
                   <div className="whitespace-pre-wrap text-slate-200 leading-relaxed">{ragAnswer}</div>
                 </div>
               )}

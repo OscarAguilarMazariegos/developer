@@ -264,6 +264,31 @@ export function getExpertRole(roleId) {
   return EXPERT_ROLES.find((r) => r.id === roleId) || EXPERT_ROLES[0];
 }
 
+export function buildGeminiParts(promptText, attachments = []) {
+  const list = Array.isArray(attachments) ? attachments : [];
+  const textBlocks = [];
+  const inlineParts = [];
+
+  for (const att of list) {
+    if (!att || typeof att !== 'object') continue;
+    const name = String(att.name || 'archivo').slice(0, 140);
+    const mime = String(att.mimeType || '').toLowerCase();
+    if (att.textContent) {
+      textBlocks.push(`\n\n[ARCHIVO ADJUNTO: ${name} (${mime || 'texto'})]\n${String(att.textContent).slice(0, 24000)}`);
+    } else if (att.dataBase64 && (mime.startsWith('image/') || mime === 'application/pdf' || mime.startsWith('audio/') || mime.startsWith('video/'))) {
+      inlineParts.push({
+        inlineData: {
+          mimeType: mime,
+          data: String(att.dataBase64),
+        },
+      });
+    }
+  }
+
+  const fullText = `${promptText}${textBlocks.join('')}`;
+  return [{ text: fullText }, ...inlineParts];
+}
+
 export async function selectSkillsForContext({ currentModel, ragContext, userPrompt = '', skillOverride = 'auto', roleId = 'senior_dev' }) {
   const all = await loadAllSkills();
   const activeRole = getExpertRole(roleId);

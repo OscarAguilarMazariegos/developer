@@ -3,7 +3,7 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { getOraculoContext } from './oraculoService.mjs';
-import { selectSkillsForContext } from './skillsService.mjs';
+import { selectSkillsForContext, buildGeminiParts } from './skillsService.mjs';
 import {
   readSourceFileSafe,
   searchInSourceFile,
@@ -236,6 +236,7 @@ export async function runJarvisCopilot({
   developerDbName,
   skillOverride = 'auto',
   roleId = 'senior_dev',
+  attachments = [],
 }) {
   const userPrompt = String(prompt || '').trim();
   if (!userPrompt) {
@@ -352,7 +353,7 @@ ${userPrompt}`;
 
   const roots = { forms_src: srcFormsDir, forms: formsDir, node: nodeBackendDir, dotnet: dotnetBackendDir };
   const url = `${API_BASE}${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const contents = [{ role: 'user', parts: [{ text: systemPrompt }] }];
+  const contents = [{ role: 'user', parts: buildGeminiParts(systemPrompt, attachments) }];
   const toolsUsed = [];
   let verifiedOk = false;
   let lastVerifiedPatches = null;
