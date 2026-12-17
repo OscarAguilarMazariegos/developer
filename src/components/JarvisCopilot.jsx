@@ -165,9 +165,17 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
       return;
     }
     setError('');
+    const baseInput = input.trim();
     const rec = startVoiceDictation({
+      silenceMs: 2000,
       onResult: (transcript) => {
-        setInput((prev) => (prev ? `${prev.trim()} ${transcript}` : transcript));
+        setInput(baseInput ? `${baseInput} ${transcript}` : transcript);
+      },
+      onAutoSend: (transcript) => {
+        const full = baseInput ? `${baseInput} ${transcript}` : transcript;
+        setInput('');
+        setListening(false);
+        sendPrompt(full);
       },
       onEnd: () => setListening(false),
       onError: (msg) => setError(msg),

@@ -169,7 +169,7 @@ export function isSpeechRecognitionSupported() {
   return typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 }
 
-export function startVoiceDictation({ onResult, onEnd, onError } = {}) {
+export function startVoiceDictation({ onResult, onAutoSend, onEnd, onError, silenceMs = 2000 } = {}) {
   if (!isSpeechRecognitionSupported()) {
     onError?.('Tu navegador no soporta dictado por voz (SpeechRecognition).');
     return null;
@@ -177,20 +177,69 @@ export function startVoiceDictation({ onResult, onEnd, onError } = {}) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const rec = new SR();
   rec.lang = 'es-GT';
-  rec.continuous = false;
-  rec.interimResults = false;
+  rec.continuous = true;
+  rec.interimResults = true;
+
+  let silenceTimer = null;
+  let latestTranscript = '';
+  let stoppedManually = false;
+
+  const clearSilenceTimer = () => {
+    if (silenceTimer) {
+      clearTimeout(silenceTimer);
+      silenceTimer = null;
+    }
+  };
+
+  const resetSilenceTimer = () => {
+    clearSilenceTimer();
+    silenceTimer = setTimeout(() => {
+      if (stoppedManually) return;
+      stoppedManually = true;
+      try {
+        rec.stop();
+      } catch {
+        // ignore
+      }
+      if (latestTranscript.trim()) {
+        onAutoSend?.(latestTranscript.trim());
+      }
+    }, silenceMs);
+  };
+
   rec.onresult = (ev) => {
     const transcript = Array.from(ev.results || [])
       .map((r) => r[0]?.transcript || '')
       .join(' ')
+      .replace(/\s+/g, ' ')
       .trim();
-    if (transcript) onResult?.(transcript);
+    if (transcript) {
+      latestTranscript = transcript;
+      onResult?.(transcript);
+      resetSilenceTimer();
+    }
   };
+
   rec.onerror = (ev) => {
-    onError?.(ev?.error ? `Error de micrófono: ${ev.error}` : 'Error de micrófono');
+    clearSilenceTimer();
+    if (ev?.error && ev.error !== 'aborted') {
+      onError?.(`Error de micrófono: ${ev.error}`);
+    }
     onEnd?.();
   };
-  rec.onend = () => onEnd?.();
+
+  rec.onend = () => {
+    clearSilenceTimer();
+    onEnd?.();
+  };
+
+  const origStop = rec.stop.bind(rec);
+  rec.stop = () => {
+    stoppedManually = true;
+    clearSilenceTimer();
+    return origStop();
+  };
+
   rec.start();
   return rec;
 }

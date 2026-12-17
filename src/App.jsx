@@ -475,9 +475,17 @@ export default function App() {
       setRagListening(false);
       return;
     }
+    const baseQuery = ragQuery.trim();
     const rec = startVoiceDictation({
+      silenceMs: 2000,
       onResult: (transcript) => {
-        setRagQuery((prev) => (prev ? `${prev.trim()} ${transcript}` : transcript));
+        setRagQuery(baseQuery ? `${baseQuery} ${transcript}` : transcript);
+      },
+      onAutoSend: (transcript) => {
+        const full = baseQuery ? `${baseQuery} ${transcript}` : transcript;
+        setRagQuery(full);
+        setRagListening(false);
+        runOraculoWithSkills(ragSkillOverride, ragRoleId, full);
       },
       onEnd: () => setRagListening(false),
       onError: () => setRagListening(false),
@@ -500,9 +508,10 @@ export default function App() {
     });
   };
 
-  const runOraculoWithSkills = async (overrideSkill = ragSkillOverride, overrideRole = ragRoleId) => {
-    if ((!ragQuery.trim() && ragAttachments.length === 0) || ragLoading) return;
-    const effectiveQuery = ragQuery.trim() || 'Analiza los archivos o imágenes adjuntas en el contexto de Atlas.';
+  const runOraculoWithSkills = async (overrideSkill = ragSkillOverride, overrideRole = ragRoleId, queryOverride = null) => {
+    const qText = (queryOverride ?? ragQuery).trim();
+    if ((!qText && ragAttachments.length === 0) || ragLoading) return;
+    const effectiveQuery = qText || 'Analiza los archivos o imágenes adjuntas en el contexto de Atlas.';
     setRagLoading(true);
     setRagAnswer('');
     setRagSkillsUsed([]);
