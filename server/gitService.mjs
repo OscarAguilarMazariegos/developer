@@ -4,6 +4,7 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 
 const execFileAsync = promisify(execFile);
+const lastFetchByRepo = new Map();
 
 async function runGit(cwd, args, timeout = 20000) {
   const { stdout, stderr } = await execFileAsync('git', args, { cwd, timeout });
@@ -20,7 +21,7 @@ export async function resolveGitRepoRoot(dirPath) {
   }
 }
 
-export async function getGitStatus({ dirPath, moduleSlug = '' }) {
+export async function getGitStatus({ dirPath, moduleSlug = '', forceFetch = false }) {
   const repoRoot = await resolveGitRepoRoot(dirPath);
   if (!repoRoot) {
     return {
@@ -33,6 +34,9 @@ export async function getGitStatus({ dirPath, moduleSlug = '' }) {
       conflictsCount: 0,
       changedFiles: [],
       moduleDirtyFiles: [],
+      pendingRemoteCommits: [],
+      pendingRemoteFiles: [],
+      moduleRemotePendingFiles: [],
       recentCommits: [],
       remoteUrl: null,
     };
@@ -54,7 +58,18 @@ export async function getGitStatus({ dirPath, moduleSlug = '' }) {
     // ignore
   }
 
-  // Intentar fetch ligero opcional (no fatal si no hay red o credenciales)
+  // Fetch ligero con throttle (cada 45s o forzado) para detectar cambios subidos por otros programadores
+  const now = Date.now();
+  const lastAt = lastFetchByRepo.get(repoRoot) || 0;
+  if (remoteUrl && (forceFetch || now - lastAt > 45_000)) {
+    lastFetchByRepo.set(repoRoot, now);
+    try {
+      await runGit(repoRoot, ['fetch', 'origin', '--quiet'], 8000);
+    } catch {
+      // non-fatal si no hay red o credenciales
+    }
+  }
+
   let ahead = 0;
   let behind = 0;
   try {
@@ -64,6 +79,35 @@ export async function getGitStatus({ dirPath, moduleSlug = '' }) {
     behind = Number(parts[1] || 0);
   } catch {
     // sin upstream configurado
+  }
+
+  const pendingRemoteCommits = [];
+  const pendingRemoteFiles = [];
+  if (behind > 0) {
+    try {
+      const pLog = await runGit(
+        repoRoot,
+        ['log', 'HEAD..@{upstream}', '-n', '15', '--pretty=format:%h|%an|%ae|%ad|%s', '--date=short'],
+        5000
+      );
+      for (const line of pLog.stdout.split('\n')) {
+        if (!line.trim()) continue;
+        const [hash, author, email, date, ...msgParts] = line.split('|');
+        pendingRemoteCommits.push({ hash, author, email, date, message: msgParts.join('|') });
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      const pDiff = await runGit(repoRoot, ['diff', '--name-status', 'HEAD..@{upstream}'], 5000);
+      for (const line of pDiff.stdout.split('\n')) {
+        if (!line.trim()) continue;
+        const [statusCode, ...fileParts] = line.split(/\s+/);
+        pendingRemoteFiles.push({ status: statusCode || 'M', file: fileParts.join(' ') });
+      }
+    } catch {
+      // ignore
+    }
   }
 
   const changedFiles = [];
@@ -82,18 +126,20 @@ export async function getGitStatus({ dirPath, moduleSlug = '' }) {
   }
 
   const slugLower = String(moduleSlug || '').trim().toLowerCase();
+  const matchesSlug = (filePath) => {
+    const fl = String(filePath || '').toLowerCase();
+    return (
+      fl.includes(`/${slugLower}.`) ||
+      fl.includes(`/${slugLower}_`) ||
+      fl.includes(`/${slugLower}/`) ||
+      path.basename(fl).startsWith(slugLower)
+    );
+  };
   const moduleDirtyFiles = slugLower
-    ? changedFiles
-        .filter((c) => {
-          const fl = c.file.toLowerCase();
-          return (
-            fl.includes(`/${slugLower}.`) ||
-            fl.includes(`/${slugLower}_`) ||
-            fl.includes(`/${slugLower}/`) ||
-            path.basename(fl).startsWith(slugLower)
-          );
-        })
-        .map((c) => c.file)
+    ? changedFiles.filter((c) => matchesSlug(c.file)).map((c) => c.file)
+    : [];
+  const moduleRemotePendingFiles = slugLower
+    ? pendingRemoteFiles.filter((c) => matchesSlug(c.file)).map((c) => c.file)
     : [];
 
   const recentCommits = [];
@@ -122,6 +168,9 @@ export async function getGitStatus({ dirPath, moduleSlug = '' }) {
     conflictsCount,
     changedFiles: changedFiles.slice(0, 50),
     moduleDirtyFiles,
+    pendingRemoteCommits,
+    pendingRemoteFiles: pendingRemoteFiles.slice(0, 50),
+    moduleRemotePendingFiles,
     recentCommits,
     remoteUrl,
   };

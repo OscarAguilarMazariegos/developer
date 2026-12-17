@@ -19,11 +19,11 @@ export default function GitPanelModal({ open, onClose, authUser, onGitUpdated })
     };
   };
 
-  const loadStatus = async (t = target) => {
+  const loadStatus = async (t = target, forceFetch = true) => {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/git/status?target=${encodeURIComponent(t)}`);
+      const res = await fetch(`/api/git/status?target=${encodeURIComponent(t)}${forceFetch ? '&fetch=1' : ''}`);
       const data = await res.json();
       setStatus(data);
     } catch (err) {
@@ -189,6 +189,55 @@ export default function GitPanelModal({ open, onClose, authUser, onGitUpdated })
                   </button>
                 </div>
               </div>
+
+              {status.behind > 0 && (
+                <div className="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-semibold text-amber-300">
+                      Pendiente por bajar de GitHub (↓{status.behind} {status.behind === 1 ? 'commit' : 'commits'})
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => runAction('/api/git/pull', {}, 'Pull completado')}
+                      className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    >
+                      <ArrowDown className="w-3 h-3" />
+                      Hacer Pull ahora
+                    </button>
+                  </div>
+                  {status.pendingRemoteCommits?.length > 0 && (
+                    <div className="space-y-1 text-[11px]">
+                      {status.pendingRemoteCommits.map((c) => (
+                        <div key={c.hash} className="flex items-start justify-between gap-2 border-b border-amber-500/20 pb-1">
+                          <div className="min-w-0">
+                            <span className="font-mono text-amber-300 mr-2">{c.hash}</span>
+                            <span className="text-slate-100">{c.message}</span>
+                          </div>
+                          <span className="text-amber-200/80 shrink-0 font-mono text-[10px]">
+                            {c.author} · {c.date}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {status.pendingRemoteFiles?.length > 0 && (
+                    <div className="space-y-1 pt-1">
+                      <div className="text-[10px] font-semibold text-amber-200">
+                        Archivos modificados en remoto ({status.pendingRemoteFiles.length}):
+                      </div>
+                      <div className="max-h-28 overflow-y-auto space-y-0.5 font-mono text-[11px]">
+                        {status.pendingRemoteFiles.map((f, idx) => (
+                          <div key={idx} className="flex items-center gap-2 text-slate-200">
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px]">{f.status}</span>
+                            <span className="truncate">{f.file}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="p-3.5 rounded-xl border border-slate-800 bg-slate-950/60 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">

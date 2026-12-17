@@ -71,6 +71,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gitModalOpen, setGitModalOpen] = useState(false);
   const [gitStatus, setGitStatus] = useState(null);
+  const [gitPulling, setGitPulling] = useState(false);
   const [profiles, setProfiles] = useState([]);
   const [activeProfile, setActiveProfile] = useState(null);
   const [atlasThemes, setAtlasThemes] = useState([]);
@@ -133,11 +134,44 @@ export default function App() {
     }
   };
 
-  const refreshGitStatus = (slug = selectedProgram?.slug || '') => {
-    fetch(`/api/git/status?target=forms_src&slug=${encodeURIComponent(slug)}`)
+  const refreshGitStatus = (slug = selectedProgram?.slug || '', forceFetch = false) => {
+    fetch(`/api/git/status?target=forms_src&slug=${encodeURIComponent(slug)}${forceFetch ? '&fetch=1' : ''}`)
       .then((r) => r.json())
       .then((d) => setGitStatus(d))
       .catch(() => {});
+  };
+
+  useEffect(() => {
+    if (!authUser) return;
+    const timer = setInterval(() => {
+      refreshGitStatus(selectedProgram?.slug || '', false);
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [authUser, selectedProgram?.slug]);
+
+  const handleQuickGitPull = async () => {
+    if (gitPulling) return;
+    setGitPulling(true);
+    try {
+      const token = localStorage.getItem('omnia_dev_token') || '';
+      const res = await fetch('/api/git/pull', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ target: 'forms_src' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error al hacer Pull');
+      setSaveNotice(`Git sincronizado: ${data.output || 'Pull completado'}`);
+      refreshGitStatus(selectedProgram?.slug || '', true);
+      setIframeKey((k) => k + 1);
+    } catch (err) {
+      setSaveNotice(`Error Git Pull: ${err.message}`);
+    } finally {
+      setGitPulling(false);
+    }
   };
 
   useEffect(() => {
@@ -784,6 +818,39 @@ export default function App() {
       </nav>
 
       <main className="flex-1 p-4 md:p-6 max-w-[1600px] w-full mx-auto space-y-4">
+        {gitStatus?.isGitRepo && gitStatus.behind > 0 && (
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 flex-wrap text-amber-200">
+              <GitBranch className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>
+                Hay <strong>{gitStatus.behind}</strong> {gitStatus.behind === 1 ? 'commit nuevo' : 'commits nuevos'} en GitHub pendientes de sincronizar en la rama{' '}
+                <code className="px-1.5 py-0.5 rounded bg-slate-950/70 font-mono text-amber-300">{gitStatus.branch}</code>.
+              </span>
+              {gitStatus.moduleRemotePendingFiles?.length > 0 && (
+                <span className="px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-200 font-semibold text-[11px]">
+                  ⚠ Incluye cambios en {selectedProgram?.moduleCode || 'este programa'}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setGitModalOpen(true)}
+                className="px-3 py-1 rounded-lg border border-amber-400/40 bg-slate-950/60 hover:bg-slate-900 text-amber-200 font-medium cursor-pointer"
+              >
+                Ver qué está pendiente
+              </button>
+              <button
+                type="button"
+                disabled={gitPulling}
+                onClick={handleQuickGitPull}
+                className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {gitPulling ? 'Sincronizando...' : 'Sincronizar (Pull)'}
+              </button>
+            </div>
+          </div>
+        )}
         {activeTab === 'designer' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <section

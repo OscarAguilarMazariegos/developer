@@ -799,8 +799,9 @@ const server = http.createServer(async (req, res) => {
     if (urlPath === '/api/git/status' && method === 'GET') {
       const target = parsedUrl.searchParams.get('target') || 'forms_src';
       const moduleSlug = parsedUrl.searchParams.get('slug') || '';
+      const forceFetch = parsedUrl.searchParams.get('fetch') === '1';
       const dirPath = getRootForTarget(target) || FMB_FORMS_DIR;
-      const status = await getGitStatus({ dirPath, moduleSlug });
+      const status = await getGitStatus({ dirPath, moduleSlug, forceFetch });
       return sendJson(res, 200, status);
     }
 
