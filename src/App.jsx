@@ -52,6 +52,8 @@ export default function App() {
   const [availableScopes, setAvailableScopes] = useState(['root', 'global']);
   const [activeScope, setActiveScope] = useState('root');
   const [selectedProgram, setSelectedProgram] = useState(null);
+  const [programTechFilter, setProgramTechFilter] = useState('ALL');
+  const [programSearch, setProgramSearch] = useState('');
   const [programFileName, setProgramFileName] = useState('');
   const [programFileContent, setProgramFileContent] = useState('');
   const [programViewMode, setProgramViewMode] = useState('preview');
@@ -513,6 +515,41 @@ export default function App() {
     });
   };
 
+  const getProgramTech = (p) => {
+    if (p?.schema) return 'designer';
+    const slug = String(p?.slug || '').toLowerCase();
+    if (slug.startsWith('forte_')) return 'forte';
+    if (slug.startsWith('rpt_')) return 'rdf';
+    return 'fmb';
+  };
+
+  const filteredPrograms = programs.filter((p) => {
+    if (programTechFilter !== 'ALL' && getProgramTech(p) !== programTechFilter) return false;
+    const q = programSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(p.moduleCode || '').toLowerCase().includes(q) ||
+      String(p.nombre || '').toLowerCase().includes(q) ||
+      String(p.slug || '').toLowerCase().includes(q)
+    );
+  });
+
+  const handleTechFilterChange = (tech) => {
+    setProgramTechFilter(tech);
+    const nextList = programs.filter((p) => {
+      if (tech !== 'ALL' && getProgramTech(p) !== tech) return false;
+      const q = programSearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        String(p.moduleCode || '').toLowerCase().includes(q) ||
+        String(p.nombre || '').toLowerCase().includes(q)
+      );
+    });
+    if (nextList.length > 0 && (!selectedProgram || !nextList.some((p) => p.slug === selectedProgram.slug))) {
+      selectProgram(nextList[0]);
+    }
+  };
+
   return (
     <div data-ui-mode={uiMode} className="min-h-screen bg-slate-950 text-slate-100 flex flex-col transition-colors">
       <header className={`border-b border-slate-800 ${skin.headerBorder} bg-slate-900/70 backdrop-blur px-6 py-4 flex flex-wrap items-center justify-between gap-4`}>
@@ -630,6 +667,42 @@ export default function App() {
                 copilotOpen ? 'lg:col-span-8' : 'lg:col-span-12'
               } rounded-2xl border border-slate-800 bg-slate-900/60 p-4 space-y-3 transition-all`}
             >
+              <div className="flex flex-wrap items-center gap-1.5 pb-1 border-b border-slate-800/80">
+                {[
+                  { id: 'ALL', label: 'Todos', count: programs.length },
+                  { id: 'fmb', label: 'FMB', count: programs.filter((p) => getProgramTech(p) === 'fmb').length },
+                  { id: 'forte', label: 'Forté', count: programs.filter((p) => getProgramTech(p) === 'forte').length },
+                  { id: 'rdf', label: 'RDF', count: programs.filter((p) => getProgramTech(p) === 'rdf').length },
+                  { id: 'designer', label: 'Designer', count: programs.filter((p) => getProgramTech(p) === 'designer').length },
+                ].map((t) => {
+                  const active = programTechFilter === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => handleTechFilterChange(t.id)}
+                      className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                        active
+                          ? 'border-sky-500/60 bg-sky-500/20 text-sky-200'
+                          : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {t.label} <span className="opacity-70">({t.count})</span>
+                    </button>
+                  );
+                })}
+                <div className="relative flex-1 min-w-[160px] max-w-[260px] ml-auto">
+                  <Search className="w-3 h-3 text-slate-500 absolute left-2.5 top-2" />
+                  <input
+                    type="text"
+                    value={programSearch}
+                    onChange={(e) => setProgramSearch(e.target.value)}
+                    placeholder="Buscar módulo o nombre..."
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 pl-7 pr-2.5 py-1 text-[11px] text-slate-100"
+                  />
+                </div>
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <select
@@ -643,14 +716,20 @@ export default function App() {
                       const found = programs.find((p) => p.slug === e.target.value);
                       if (found) selectProgram(found);
                     }}
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-mono text-sky-300"
+                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-mono text-sky-300 max-w-[340px]"
                   >
                     {!selectedProgram && <option value="__new__">{currentModel.coleccion} (nuevo programa)</option>}
-                    {programs.map((p) => (
-                      <option key={p.slug} value={p.slug}>
-                        {p.moduleCode} · {p.nombre} [{p.backendPreferido || 'nodejs'}]
+                    {filteredPrograms.length === 0 ? (
+                      <option value="" disabled>
+                        Sin coincidencias ({programTechFilter})
                       </option>
-                    ))}
+                    ) : (
+                      filteredPrograms.map((p) => (
+                        <option key={p.slug} value={p.slug}>
+                          [{getProgramTech(p).toUpperCase()}] {p.moduleCode} · {p.nombre}
+                        </option>
+                      ))
+                    )}
                   </select>
                   {selectedProgram && !selectedProgram.schema && (
                     <>
