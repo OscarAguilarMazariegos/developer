@@ -69,9 +69,15 @@ export function speakText(rawText, { onStart, onEnd } = {}) {
 
   const utter = new SpeechSynthesisUtterance(clean.slice(0, 3500));
   const voices = window.speechSynthesis.getVoices() || [];
-  const esVoice = voices.find((v) => /^es[-_]/i.test(v.lang)) || voices[0];
-  if (esVoice) utter.voice = esVoice;
-  utter.lang = esVoice?.lang || 'es-GT';
+  const esVoices = voices.filter((v) => /^es[-_]/i.test(v.lang));
+  const preferredVoice =
+    esVoices.find((v) => /ver[oó]nica/i.test(v.name)) ||
+    esVoices.find((v) => /m[oó]nica/i.test(v.name)) ||
+    esVoices.find((v) => /paulina|luciana|marisol/i.test(v.name)) ||
+    esVoices[0] ||
+    voices[0];
+  if (preferredVoice) utter.voice = preferredVoice;
+  utter.lang = preferredVoice?.lang || 'es-ES';
   utter.rate = 1.05;
   utter.onstart = () => onStart?.();
   utter.onend = () => onEnd?.();

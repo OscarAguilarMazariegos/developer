@@ -1202,7 +1202,7 @@ export default function App() {
             </section>
 
             {copilotOpen && (
-              <section className="lg:col-span-4">
+              <section className="lg:col-span-4 flex flex-col">
                 <JarvisCopilot
                   currentModel={currentModel}
                   activeScope={activeScope}

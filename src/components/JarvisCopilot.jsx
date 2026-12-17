@@ -359,7 +359,7 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
   const hasModel = Boolean(currentModel?.coleccion && currentModel?.fields?.length);
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/70 flex flex-col h-[calc(100vh-200px)] min-h-[600px]">
+    <div className="rounded-2xl border border-slate-800 bg-slate-900/70 flex flex-col flex-1 h-full min-h-[600px]">
       <div className="px-4 py-3 border-b border-slate-800 flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
