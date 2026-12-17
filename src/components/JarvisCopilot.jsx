@@ -276,9 +276,13 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
     setApplyingIdx(msgIdx);
     setError('');
     try {
+      const token = localStorage.getItem('omnia_dev_token') || '';
       const res = await fetch('/api/copilot/apply-patches', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           patches: plan.patches,
           activeScope,

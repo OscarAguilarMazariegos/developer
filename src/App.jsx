@@ -5,6 +5,7 @@ import {
   Cpu,
   Database,
   Eye,
+  GitBranch,
   Layers,
   Loader2,
   LogOut,
@@ -28,6 +29,7 @@ import JarvisCopilot from './components/JarvisCopilot.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import LandingLogin from './components/LandingLogin.jsx';
 import SkillsPlaybook from './components/SkillsPlaybook.jsx';
+import GitPanelModal from './components/GitPanelModal.jsx';
 import { getSkinTheme } from './themeSkins.js';
 import { groupSkillsByTech } from './skillsTech.js';
 import { readFilesAsAttachments, speakText, stopSpeaking, startVoiceDictation, formatResponseToHtml } from './mediaVoiceUtils.js';
@@ -67,6 +69,8 @@ export default function App() {
   const [iframeKey, setIframeKey] = useState(0);
   const [publishing, setPublishing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [gitModalOpen, setGitModalOpen] = useState(false);
+  const [gitStatus, setGitStatus] = useState(null);
   const [profiles, setProfiles] = useState([]);
   const [activeProfile, setActiveProfile] = useState(null);
   const [atlasThemes, setAtlasThemes] = useState([]);
@@ -129,8 +133,16 @@ export default function App() {
     }
   };
 
+  const refreshGitStatus = (slug = selectedProgram?.slug || '') => {
+    fetch(`/api/git/status?target=forms_src&slug=${encodeURIComponent(slug)}`)
+      .then((r) => r.json())
+      .then((d) => setGitStatus(d))
+      .catch(() => {});
+  };
+
   useEffect(() => {
     setRuntimeError(null);
+    refreshGitStatus(selectedProgram?.slug || '');
     if (!selectedProgram?.slug || selectedProgram?.schema) {
       setProgramExpediente(null);
       return;
@@ -683,6 +695,41 @@ export default function App() {
           </span>
           <button
             type="button"
+            onClick={() => setGitModalOpen(true)}
+            title="Estado Git del código (rama, cambios sin commit, Pull/Push)"
+            className={`px-2.5 py-1 rounded-full border inline-flex items-center gap-1.5 cursor-pointer font-mono ${
+              !gitStatus?.isGitRepo
+                ? 'border-slate-700 bg-slate-800/70 text-slate-400'
+                : gitStatus.conflictsCount > 0
+                ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                : gitStatus.dirtyCount > 0
+                ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+            }`}
+          >
+            <GitBranch className="w-3 h-3" />
+            {gitStatus?.isGitRepo ? (
+              <>
+                <span>{gitStatus.branch}</span>
+                <span>
+                  {gitStatus.conflictsCount > 0
+                    ? `⚠${gitStatus.conflictsCount}`
+                    : gitStatus.dirtyCount > 0
+                    ? `●${gitStatus.dirtyCount}`
+                    : '✓'}
+                </span>
+                {(gitStatus.ahead > 0 || gitStatus.behind > 0) && (
+                  <span className="text-[10px] opacity-85">
+                    ↑{gitStatus.ahead} ↓{gitStatus.behind}
+                  </span>
+                )}
+              </>
+            ) : (
+              <span>git: local</span>
+            )}
+          </button>
+          <button
+            type="button"
             onClick={toggleUiMode}
             title={uiMode === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
             className="px-2.5 py-1 rounded-full border border-slate-700 bg-slate-800/70 hover:border-sky-500/40 text-slate-300 inline-flex items-center gap-1.5 cursor-pointer"
@@ -1037,6 +1084,21 @@ export default function App() {
                         {selectedProgram.categoria}
                         {selectedProgram.versions?.length ? ` · ${selectedProgram.versions.length} versiones` : ''}
                       </span>
+                      {gitStatus?.isGitRepo && (
+                        <button
+                          type="button"
+                          onClick={() => setGitModalOpen(true)}
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono border cursor-pointer ${
+                            gitStatus.moduleDirtyFiles?.length > 0
+                              ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                              : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                          }`}
+                        >
+                          {gitStatus.moduleDirtyFiles?.length > 0
+                            ? `Git: ● ${gitStatus.moduleDirtyFiles.length} sin commit`
+                            : 'Git: Al día ✓'}
+                        </button>
+                      )}
                     </div>
                     {programViewMode === 'code' && (
                       <div className="flex flex-wrap gap-1.5">
@@ -1565,6 +1627,12 @@ export default function App() {
           if (data?.activeProfile) setActiveProfile(data.activeProfile);
           loadPrograms(selectedProgram?.slug);
         }}
+      />
+      <GitPanelModal
+        open={gitModalOpen}
+        onClose={() => setGitModalOpen(false)}
+        authUser={authUser}
+        onGitUpdated={() => refreshGitStatus(selectedProgram?.slug || '')}
       />
     </div>
   );

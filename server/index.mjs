@@ -30,6 +30,13 @@ import {
   testSettingsPaths,
 } from './configService.mjs';
 import { authenticateUser, verifySessionToken } from './authService.mjs';
+import {
+  getGitStatus,
+  gitCommit,
+  gitPull,
+  gitPush,
+  gitSwitchOrCreateBranch,
+} from './gitService.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -378,6 +385,12 @@ async function readJsonBody(req) {
   }
   const raw = Buffer.concat(chunks).toString('utf8').trim();
   return raw ? JSON.parse(raw) : {};
+}
+
+function getRequestUser(req) {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  return verifySessionToken(token) || null;
 }
 
 function sanitizeSlug(name) {
@@ -782,6 +795,56 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { roles: listExpertRoles() });
     }
 
+    // Git Status, Commit, Pull, Push y Ramas (asociado al usuario conectado)
+    if (urlPath === '/api/git/status' && method === 'GET') {
+      const target = parsedUrl.searchParams.get('target') || 'forms_src';
+      const moduleSlug = parsedUrl.searchParams.get('slug') || '';
+      const dirPath = getRootForTarget(target) || FMB_FORMS_DIR;
+      const status = await getGitStatus({ dirPath, moduleSlug });
+      return sendJson(res, 200, status);
+    }
+
+    if (urlPath === '/api/git/commit' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const reqUser = getRequestUser(req);
+      const dirPath = getRootForTarget(body.target || 'forms_src') || FMB_FORMS_DIR;
+      const authorName = reqUser?.fullName || reqUser?.username || 'OMNIA Developer';
+      const authorEmail = reqUser?.email || `${reqUser?.username || 'developer'}@omniagt.com`;
+      const result = await gitCommit({
+        dirPath,
+        files: Array.isArray(body.files) ? body.files : [],
+        message: body.message || `[Studio · ${reqUser?.username || 'dev'}] Actualización manual`,
+        authorName,
+        authorEmail,
+      });
+      return sendJson(res, 200, result);
+    }
+
+    if (urlPath === '/api/git/pull' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const dirPath = getRootForTarget(body.target || 'forms_src') || FMB_FORMS_DIR;
+      const result = await gitPull({ dirPath });
+      return sendJson(res, 200, result);
+    }
+
+    if (urlPath === '/api/git/push' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const dirPath = getRootForTarget(body.target || 'forms_src') || FMB_FORMS_DIR;
+      const result = await gitPush({ dirPath });
+      return sendJson(res, 200, result);
+    }
+
+    if (urlPath === '/api/git/branch' && method === 'POST') {
+      const body = await readJsonBody(req);
+      const dirPath = getRootForTarget(body.target || 'forms_src') || FMB_FORMS_DIR;
+      const result = await gitSwitchOrCreateBranch({
+        dirPath,
+        branchName: body.branchName,
+        create: Boolean(body.create),
+      });
+      return sendJson(res, 200, result);
+    }
+
     if (urlPath === '/api/skills' && method === 'GET') {
       const skills = await loadAllSkills();
       return sendJson(res, 200, {
@@ -1027,22 +1090,56 @@ const server = http.createServer(async (req, res) => {
 
       const snapshotId = `snap_${stamp}`;
       const snapshots = await readSnapshotsIndex();
+      const reqUser = getRequestUser(req);
+      const summaryText =
+        body.summary || staged.map((s) => s.description || s.file).filter(Boolean).slice(0, 2).join(' · ');
+
       snapshots.unshift({
         id: snapshotId,
         timestamp: new Date().toISOString(),
+        user: reqUser?.username || '',
         program: body.program || '',
         scope: activeScope,
-        summary: body.summary || staged.map((s) => s.description || s.file).filter(Boolean).slice(0, 2).join(' · '),
+        summary: summaryText,
         rolledBack: false,
         files: backupsCreated.map(({ backupId, target, relFile }) => ({ backupId, target, relFile })),
       });
       await writeSnapshotsIndex(snapshots);
+
+      // Auto-commit en Git asociado al usuario conectado (no fatal si no es repo Git)
+      const gitCommits = [];
+      if (body.autoCommit !== false) {
+        const authorName = reqUser?.fullName || reqUser?.username || 'OMNIA Developer';
+        const authorEmail = reqUser?.email || `${reqUser?.username || 'developer'}@omniagt.com`;
+        const byRoot = new Map();
+        for (const [targetPath, entry] of fileCache.entries()) {
+          const rootDir = getRootForTarget(entry.target);
+          if (!rootDir) continue;
+          if (!byRoot.has(rootDir)) byRoot.set(rootDir, []);
+          byRoot.get(rootDir).push(targetPath);
+        }
+        for (const [rootDir, files] of byRoot.entries()) {
+          try {
+            const cRes = await gitCommit({
+              dirPath: rootDir,
+              files,
+              message: `[Studio · ${reqUser?.username || 'dev'}] ${body.program ? `${body.program}: ` : ''}${summaryText}`,
+              authorName,
+              authorEmail,
+            });
+            if (cRes?.ok && !cRes?.skipped) gitCommits.push(cRes);
+          } catch {
+            // non-fatal if repo is not initialized on host
+          }
+        }
+      }
 
       return sendJson(res, 200, {
         ok: true,
         snapshotId,
         applied: staged,
         republished,
+        gitCommits,
         backups: backupsCreated.map(({ backupId, target, relFile }) => ({ backupId, target, relFile })),
       });
     }
