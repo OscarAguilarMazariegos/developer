@@ -134,7 +134,10 @@ export default function App() {
   const attachIframeErrorMonitor = () => {
     try {
       const win = iframeRef.current?.contentWindow;
-      if (!win || win.__omniaErrorMonitorAttached) return;
+      if (!win) return;
+      const targetTheme = mapAtlasThemeToConverter(atlasTheme);
+      win.postMessage({ type: 'FMB_CHANGE_THEME', theme: targetTheme }, '*');
+      if (win.__omniaErrorMonitorAttached) return;
       win.__omniaErrorMonitorAttached = true;
 
       const report = (message, source = 'runtime') => {
@@ -277,9 +280,6 @@ export default function App() {
     if (!win) return;
     const targetTheme = mapAtlasThemeToConverter(atlasTheme);
     win.postMessage({ type: 'FMB_CHANGE_THEME', theme: targetTheme }, '*');
-    if (targetTheme !== atlasTheme) {
-      win.postMessage({ type: 'FMB_CHANGE_THEME', theme: atlasTheme }, '*');
-    }
   }, [atlasTheme]);
 
   const handleActivateProfile = async (profileId) => {
