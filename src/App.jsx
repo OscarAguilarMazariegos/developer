@@ -729,7 +729,7 @@ export default function App() {
 
       <main className="flex-1 p-4 md:p-6 max-w-[1600px] w-full mx-auto space-y-4">
         {activeTab === 'designer' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             <section
               className={`${
                 copilotOpen ? 'lg:col-span-8' : 'lg:col-span-12'
