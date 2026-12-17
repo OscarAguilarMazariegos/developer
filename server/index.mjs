@@ -651,7 +651,7 @@ const server = http.createServer(async (req, res) => {
         countries = countryDocs.map((c) => ({ code: c.code, name: c.name, activo: c.activo !== false }));
         for (const mod of mods) {
           const code = String(mod.moduleCode || '').trim().toLowerCase();
-          if (!code) continue;
+          if (!code || code.startsWith('.')) continue;
           const existing = programMap.get(code) || {
             moduleCode: code.toUpperCase(),
             slug: code,
