@@ -143,35 +143,21 @@ export function stopSpeaking() {
   }
 }
 
-if (typeof window !== 'undefined' && window.speechSynthesis) {
-  window.speechSynthesis.getVoices();
-}
-
 export function speakText(rawText, { onStart, onEnd } = {}) {
-  if (typeof window === 'undefined' || !window.speechSynthesis) return false;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
   window.speechSynthesis.cancel();
   const clean = String(rawText || '')
-    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/```[\s\S]*?```/g, ' bloque de código ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;/g, ' ')
-    .replace(/[#*_`>]/g, ' ')
+    .replace(/[`*_#>-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   if (!clean) return false;
 
-  const utter = new SpeechSynthesisUtterance(clean.slice(0, 3500));
-  const voices = window.speechSynthesis.getVoices() || [];
-  const esVoices = voices.filter((v) => /^es[-_]/i.test(v.lang));
-  const preferredVoice =
-    esVoices.find((v) => /ver[oó]nica/i.test(v.name) && /es[-_]mx/i.test(v.lang)) ||
-    esVoices.find((v) => /ver[oó]nica/i.test(v.name)) ||
-    esVoices.find((v) => /es[-_]mx/i.test(v.lang)) ||
-    esVoices.find((v) => /paulina|m[oó]nica|luciana|marisol/i.test(v.name)) ||
-    esVoices[0] ||
-    voices[0];
-  if (preferredVoice) utter.voice = preferredVoice;
-  utter.lang = preferredVoice?.lang || 'es-MX';
-  utter.rate = 1.05;
+  const utter = new SpeechSynthesisUtterance(clean);
+  utter.lang = 'es-GT';
+  utter.rate = 1.03;
   utter.onstart = () => onStart?.();
   utter.onend = () => onEnd?.();
   utter.onerror = () => onEnd?.();
