@@ -143,6 +143,10 @@ export function stopSpeaking() {
   }
 }
 
+if (typeof window !== 'undefined' && window.speechSynthesis) {
+  window.speechSynthesis.getVoices();
+}
+
 export function speakText(rawText, { onStart, onEnd } = {}) {
   if (typeof window === 'undefined' || !window.speechSynthesis) return false;
   window.speechSynthesis.cancel();
@@ -159,13 +163,14 @@ export function speakText(rawText, { onStart, onEnd } = {}) {
   const voices = window.speechSynthesis.getVoices() || [];
   const esVoices = voices.filter((v) => /^es[-_]/i.test(v.lang));
   const preferredVoice =
+    esVoices.find((v) => /ver[oó]nica/i.test(v.name) && /es[-_]mx/i.test(v.lang)) ||
     esVoices.find((v) => /ver[oó]nica/i.test(v.name)) ||
-    esVoices.find((v) => /m[oó]nica/i.test(v.name)) ||
-    esVoices.find((v) => /paulina|luciana|marisol/i.test(v.name)) ||
+    esVoices.find((v) => /es[-_]mx/i.test(v.lang)) ||
+    esVoices.find((v) => /paulina|m[oó]nica|luciana|marisol/i.test(v.name)) ||
     esVoices[0] ||
     voices[0];
   if (preferredVoice) utter.voice = preferredVoice;
-  utter.lang = preferredVoice?.lang || 'es-ES';
+  utter.lang = preferredVoice?.lang || 'es-MX';
   utter.rate = 1.05;
   utter.onstart = () => onStart?.();
   utter.onend = () => onEnd?.();
