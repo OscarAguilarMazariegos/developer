@@ -1,0 +1,6 @@
+prompt
+agrega un Tab nuevo que se llame Fianzas Asociadas
+en el cual aparezca un grid que muestre, numero de fianza, cliente, monto, estado
+de todas las fianzas polizas de codigo de producto FIAN y que tengan el codigo de consorcio elegido en el bloque b01
+
+borra el tab que se llama Fianzas Asociadas

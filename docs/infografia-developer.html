@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Infografía — OMNIA Developer Studio (developer)</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --card: #0f172a;
+      --card-2: #111c33;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --violet: #a78bfa;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #121033 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 32px 20px 64px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(167,139,250,0.14), rgba(56,189,248,0.10) 55%, rgba(52,211,153,0.08));
+      border: 1px solid rgba(167,139,250,0.35);
+      border-radius: 24px;
+      padding: 34px;
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(167,139,250,0.15); border: 1px solid rgba(167,139,250,0.35);
+      color: var(--violet); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 12px; }
+    h1 span { color: var(--violet); }
+    .hero p { color: #cbd5e1; font-size: 14px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .kpi { background: rgba(2,6,23,0.7); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
+    .kpi .val { font-size: 22px; font-weight: 800; color: var(--violet); font-family: ui-monospace, monospace; }
+    .kpi .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .section { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 26px; }
+    .section-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
+    .section-title h2 { font-size: 19px; font-weight: 700; }
+    .section-title .sub { font-size: 12px; color: var(--muted); font-family: ui-monospace, monospace; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+    .card { background: var(--card-2); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    .card h3 { font-size: 14px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .card p, .card li { font-size: 12.5px; color: #cbd5e1; }
+    .card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--sky); }
+    .tag {
+      display: inline-block; padding: 2px 7px; border-radius: 6px;
+      font-size: 11px; font-weight: 600; font-family: ui-monospace, monospace;
+      background: rgba(56,189,248,0.14); color: var(--sky); border: 1px solid rgba(56,189,248,0.3);
+    }
+    .tag.green { background: rgba(52,211,153,0.14); color: var(--emerald); border-color: rgba(52,211,153,0.3); }
+    .tag.amber { background: rgba(251,191,36,0.14); color: var(--amber); border-color: rgba(251,191,36,0.3); }
+    .tag.violet { background: rgba(167,139,250,0.14); color: var(--violet); border-color: rgba(167,139,250,0.3); }
+
+    .bar-row { display: grid; grid-template-columns: 205px 1fr 58px; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12px; }
+    .bar-track { height: 11px; background: #020617; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    .qa { border-left: 3px solid var(--violet); padding-left: 14px; margin-bottom: 14px; }
+    .qa strong { display: block; font-size: 13px; color: #fff; margin-bottom: 4px; }
+    .qa span { font-size: 12.5px; color: #cbd5e1; }
+
+    .svg-wrap { width: 100%; overflow-x: auto; }
+    svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    @media (max-width: 900px) { .hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+    @media print { body { background: #020617; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <div class="badge">OMNIA Developer Studio · Ingeniería Dirigida por IA</div>
+        <h1><span>Developer Studio</span>: Mantenimiento y Creación sobre Atlas</h1>
+        <p>
+          Estudio web unificado (<strong>Puerto 4180</strong>) donde un desarrollador dirige a un <strong>Programador Senior IA (Jarvis Copilot)</strong>
+          para inspeccionar formularios multi-país en vivo, consultar el <strong>Oráculo RAG</strong>, mantener backends en
+          <strong>Node.js</strong> y <strong>.NET 8</strong>, y publicar nuevas versiones certificadas hacia <strong>Atlas Runtime</strong>.
+        </p>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="val">51 Modelos</div>
+          <div class="lbl">Selector dinámico Gemini / Antigravity</div>
+        </div>
+        <div class="kpi">
+          <div class="val" style="color:var(--sky)">3 Pilares</div>
+          <div class="lbl">Visor Vivo + Oráculo RAG + Publicador</div>
+        </div>
+        <div class="kpi">
+          <div class="val" style="color:var(--emerald)">4 Tools MCP</div>
+          <div class="lbl">Integración directa con Antigravity IDE</div>
+        </div>
+        <div class="kpi">
+          <div class="val" style="color:var(--amber)">Rollback</div>
+          <div class="lbl">Validación JSX/JS + copia de seguridad</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. ARQUITECTURA GENERAL -->
+    <section class="section">
+      <div class="section-title">
+        <h2>1. Arquitectura del Estudio y Ciclo Agéntico</h2>
+        <span class="sub">src/App.jsx → server/index.mjs → copilotService + oraculoService</span>
+      </div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 1100 285" width="100%" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+            </marker>
+            <marker id="arrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+            </marker>
+            <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+            </marker>
+          </defs>
+
+          <!-- UI -->
+          <rect x="14" y="32" width="235" height="220" rx="16" fill="#0b1326" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="131" y="60" fill="#38bdf8" font-size="13" font-weight="700" text-anchor="middle">INTERFAZ DEL ESTUDIO</text>
+          <text x="131" y="80" fill="#94a3b8" font-size="10" font-family="monospace" text-anchor="middle">React 19 + Vite + Tailwind v4</text>
+          <rect x="30" y="96" width="203" height="36" rx="8" fill="#020617" stroke="#1e293b"/>
+          <text x="131" y="118" fill="#e2e8f0" font-size="11" text-anchor="middle">LandingLogin (atlas_users)</text>
+          <rect x="30" y="140" width="203" height="44" rx="8" fill="#020617" stroke="#1e293b"/>
+          <text x="131" y="159" fill="#e2e8f0" font-size="11" text-anchor="middle">Visor HTML + Selector País/Tema</text>
+          <text x="131" y="175" fill="#94a3b8" font-size="10" text-anchor="middle">Perfiles Local / Ubuntu SSH + Skins</text>
+          <rect x="30" y="192" width="203" height="44" rx="8" fill="#020617" stroke="#a78bfa"/>
+          <text x="131" y="211" fill="#a78bfa" font-size="11" font-weight="600" text-anchor="middle">Jarvis Copilot (Colapsable)</text>
+          <text x="131" y="227" fill="#94a3b8" font-size="10" text-anchor="middle">Plan → Confirmación → Deshacer</text>
+
+          <line x1="249" y1="142" x2="295" y2="142" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrV)"/>
+
+          <!-- Jarvis Agent Loop -->
+          <rect x="300" y="24" width="275" height="236" rx="16" fill="#14112b" stroke="#a78bfa" stroke-width="2"/>
+          <text x="437" y="52" fill="#ffffff" font-size="13" font-weight="800" text-anchor="middle">JARVIS AGÉNTICO (Function Calling)</text>
+          <text x="437" y="70" fill="#a78bfa" font-size="10" font-family="monospace" text-anchor="middle">server/copilotService.mjs</text>
+
+          <rect x="318" y="86" width="239" height="46" rx="8" fill="#020617" stroke="#1e293b"/>
+          <text x="437" y="106" fill="#38bdf8" font-size="11" font-weight="600" text-anchor="middle">1. search_in_file &amp; read_file_slice</text>
+          <text x="437" y="122" fill="#94a3b8" font-size="10" text-anchor="middle">Lee forms_src legible, Node.js y .NET 8</text>
+
+          <rect x="318" y="142" width="239" height="46" rx="8" fill="#020617" stroke="#1e293b"/>
+          <text x="437" y="162" fill="#34d399" font-size="11" font-weight="600" text-anchor="middle">2. verify_patches (Pre-validación)</text>
+          <text x="437" y="178" fill="#94a3b8" font-size="10" text-anchor="middle">Verifica rango exacto + vm.Script en memoria</text>
+
+          <rect x="318" y="198" width="239" height="46" rx="8" fill="#020617" stroke="#fbbf24"/>
+          <text x="437" y="218" fill="#fbbf24" font-size="11" font-weight="600" text-anchor="middle">3. apply-patches + precompile_view.js</text>
+          <text x="437" y="234" fill="#94a3b8" font-size="10" text-anchor="middle">Respaldo + Compila JSX + Rollback si falla</text>
+
+          <line x1="575" y1="88" x2="635" y2="66" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="575" y1="142" x2="635" y2="142" stroke="#34d399" stroke-width="2" marker-end="url(#arrG)"/>
+          <line x1="575" y1="196" x2="635" y2="218" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Oraculo + Repos + Publish -->
+          <rect x="640" y="24" width="215" height="76" rx="14" fill="#0b1826" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="747" y="50" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="middle">ORÁCULO RAG + MCP</text>
+          <text x="747" y="68" fill="#cbd5e1" font-size="11" text-anchor="middle">oraculoService.mjs + mcpServer.mjs</text>
+          <text x="747" y="85" fill="#94a3b8" font-size="10" text-anchor="middle">acsel + developer + fuentes reales</text>
+
+          <rect x="640" y="108" width="215" height="76" rx="14" fill="#0b1f18" stroke="#34d399" stroke-width="1.5"/>
+          <text x="747" y="134" fill="#34d399" font-size="12" font-weight="700" text-anchor="middle">FUENTES EDITABLES</text>
+          <text x="747" y="152" fill="#cbd5e1" font-size="11" text-anchor="middle">frontend/src/forms/ (sin minificar)</text>
+          <text x="747" y="169" fill="#94a3b8" font-size="10" text-anchor="middle">Backends Node.js y .NET 8 (.cs)</text>
+
+          <rect x="640" y="192" width="215" height="76" rx="14" fill="#211a0b" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="747" y="218" fill="#fbbf24" font-size="12" font-weight="700" text-anchor="middle">PUBLICACIÓN ATLAS</text>
+          <text x="747" y="236" fill="#cbd5e1" font-size="11" text-anchor="middle">public/forms/ + versions/vX.Y</text>
+          <text x="747" y="253" fill="#94a3b8" font-size="10" text-anchor="middle">atlas_governance.atlas_modules</text>
+
+          <line x1="855" y1="146" x2="905" y2="146" stroke="#34d399" stroke-width="2" marker-end="url(#arrG)"/>
+
+          <!-- MongoDBs -->
+          <rect x="910" y="55" width="175" height="182" rx="16" fill="#0b1326" stroke="#34d399" stroke-width="1.5"/>
+          <text x="997" y="86" fill="#34d399" font-size="12" font-weight="700" text-anchor="middle">BASES MONGODB</text>
+          <text x="997" y="114" fill="#fff" font-size="12" font-weight="600" text-anchor="middle">developer</text>
+          <text x="997" y="130" fill="#94a3b8" font-size="10" text-anchor="middle">profiles, model_definitions,</text>
+          <text x="997" y="144" fill="#94a3b8" font-size="10" text-anchor="middle">whitelist, menus, opciones</text>
+          <text x="997" y="172" fill="#fff" font-size="12" font-weight="600" text-anchor="middle">acsel</text>
+          <text x="997" y="188" fill="#94a3b8" font-size="10" text-anchor="middle">Muestras y esquemas reales</text>
+          <text x="997" y="214" fill="#fbbf24" font-size="11" font-weight="600" text-anchor="middle">atlas_governance</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 2. CAPACIDADES CLAVE -->
+    <section class="section">
+      <div class="section-title">
+        <h2>2. Capacidades Técnicas del Estudio</h2>
+        <span class="sub">Diseñado para mantenimiento seguro y creación rápida</span>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>🤖 Jarvis Copilot (Programador Senior)</h3>
+          <ul>
+            <li><strong>Edita fuentes legibles (<code>forms_src</code>):</strong> nunca parchea el <code>_view.js</code> minificado si existe el JSX limpio en <code>src/forms/</code>.</li>
+            <li><strong>Pre-verificación obligatoria:</strong> ejecuta <code>verify_patches</code> y valida sintaxis JS con <code>vm.Script</code> antes de mostrar el Plan.</li>
+            <li><strong>Respaldo y Deshacer:</strong> guarda copia en <code>_copilot_backups/</code>, revierte si falla JSX y ofrece botón <strong>Deshacer</strong> en 1 clic.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>👁️ Visor Multi-País &amp; Temas Atlas</h3>
+          <ul>
+            <li><strong>Scope territorial:</strong> permite alternar entre <code>Raíz (/forms)</code>, <code>global</code>, <code>paises/gt</code>, <code>paises/sv</code>, etc.</li>
+            <li><strong>Temas de Atlas en vivo:</strong> envía <code>postMessage (FMB_CHANGE_THEME)</code> al <code>iframe</code> para validar Legado, macOS, Bento, Acordeón o iPhone Glass.</li>
+            <li><strong>Publicación versionada:</strong> el botón <strong>Publicar Versión</strong> compila y emite la tríada <code>vX.Y</code> lista para Atlas Runtime.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>⚙️ Perfiles SSH, Skins &amp; MCP</h3>
+          <ul>
+            <li><strong>Perfiles guardados:</strong> cambia desde la lista superior entre <code>Local (MacBook)</code> y servidores <code>Ubuntu (SSH)</code> con verificación de rutas y llaves <code>.pem</code>.</li>
+            <li><strong>Skins por entorno:</strong> cada perfil asigna un color identificador (Azul Local, Ámbar Hostinger, Esmeralda, Violeta, etc.).</li>
+            <li><strong>Servidor MCP:</strong> <code>server/mcpServer.mjs</code> expone 4 herramientas JSON-RPC para conectar el estudio directo a Antigravity IDE.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. BASE DE DATOS Y SEGURIDAD -->
+    <section class="section">
+      <div class="section-title">
+        <h2>3. Persistencia (<code>developer</code>), Seguridad y Próxima Evolución</h2>
+        <span class="sub">authService.mjs + configService.mjs + docs/PLAN_WORKSPACES_Y_LOGOFF.md</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>📊 Colecciones Activas en BD <code>developer</code></h3>
+          <p style="margin-bottom:12px;">Separación limpia respecto a <code>corredurIA</code> para operar de forma independiente:</p>
+          <div class="bar-row">
+            <span>whitelist (operaciones)</span>
+            <div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--sky)"></div></div>
+            <strong>104</strong>
+          </div>
+          <div class="bar-row">
+            <span>opciones &amp; menus</span>
+            <div class="bar-track"><div class="bar-fill" style="width:35%; background:var(--emerald)"></div></div>
+            <strong>9</strong>
+          </div>
+          <div class="bar-row">
+            <span>studio_profiles (Local/SSH)</span>
+            <div class="bar-track"><div class="bar-fill" style="width:25%; background:var(--violet)"></div></div>
+            <strong>Activo</strong>
+          </div>
+          <div class="bar-row">
+            <span>model_definitions (nuevos)</span>
+            <div class="bar-track"><div class="bar-fill" style="width:20%; background:var(--amber)"></div></div>
+            <strong>Dinámico</strong>
+          </div>
+          <div class="bar-row">
+            <span>catálogos base (bienes, etc.)</span>
+            <div class="bar-track"><div class="bar-fill" style="width:40%; background:var(--rose)"></div></div>
+            <strong>10 cols</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🔐 Autenticación &amp; Roadmap Inmediato</h3>
+          <ul>
+            <li><strong>Landing + Login unificado:</strong> valida credenciales contra <code>atlas_governance.atlas_users</code> (<code>scrypt</code>) y <code>users.json</code> (<code>pbkdf2</code>), emitiendo sesión HMAC-SHA256.</li>
+            <li><strong>Selector dinámico de modelos IA:</strong> consulta <code>GET /api/ai/models</code> para usar modelos ligeros en tareas simples o Gemini 4 / Antigravity en ediciones complejas.</li>
+            <li><strong>Siguiente fase documentada (<code>PLAN_WORKSPACES_Y_LOGOFF.md</code>):</strong> workspaces aislados por usuario mediante <code>git worktree</code> (con vista previa privada <code>/ws/&lt;user&gt;/forms/</code>) para trabajo multi-desarrollador en la nube sin tocar producción hasta publicar.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. VOCABULARIO Y EXTENSIONES -->
+    <section class="section">
+      <div class="section-title">
+        <h2>4. Resumen Tecnológico y Vocabulario del Estudio</h2>
+        <span class="sub">Componentes y archivos de developer</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>📁 Archivos y Extensiones Clave</h3>
+          <ul>
+            <li><span class="tag green">.mjs</span> Módulos ECMAScript del servidor (<code>index.mjs</code>, <code>copilotService.mjs</code>, <code>oraculoService.mjs</code>, <code>mcpServer.mjs</code>).</li>
+            <li><span class="tag">.jsx</span> Componentes React del estudio (<code>App.jsx</code>, <code>JarvisCopilot.jsx</code>, <code>SettingsModal.jsx</code>, <code>LandingLogin.jsx</code>).</li>
+            <li><span class="tag amber">.html / _logic.js</span> Fuentes legibles en <code>forms_src</code> editados por Jarvis y compilados con <code>precompile_view.js</code>.</li>
+            <li><span class="tag violet">.env / .pem</span> Configuración de puertos, API keys, rutas locales/remotas y llaves SSH.</li>
+            <li><span class="tag">.md</span> Documentación técnica y planes de arquitectura en <code>docs/</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>📘 Conceptos Clave del Estudio</h3>
+          <ul>
+            <li><strong>Function Calling (Ciclo Agéntico):</strong> Permite que Jarvis busque, lea y verifique sus propios parches antes de pedir confirmación al desarrollador.</li>
+            <li><strong>Aplicación Atómica + <code>vm.Script</code>:</strong> Valida todos los parches y la sintaxis JS en memoria antes de escribir en disco.</li>
+            <li><strong>MCP (Model Context Protocol):</strong> Estándar JSON-RPC con el que <code>mcpServer.mjs</code> expone el Oráculo RAG y fuentes a Antigravity IDE.</li>
+            <li><strong>Perfil + Skin:</strong> Agrupación de rutas (Local o SSH) con un color visual que evita confundir entornos de trabajo con producción.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</body>
+</html>

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Infografía Técnica — FMBConverter (OMNIA Ecosystem)</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --card: #0f172a;
+      --card-2: #111c33;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --violet: #a78bfa;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top left, #0c1938 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 32px 20px 64px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(52,211,153,0.12), rgba(56,189,248,0.10) 55%, rgba(167,139,250,0.08));
+      border: 1px solid rgba(52,211,153,0.3);
+      border-radius: 24px;
+      padding: 34px;
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.35);
+      color: var(--emerald); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 12px; }
+    h1 span { color: var(--emerald); }
+    .hero p { color: #cbd5e1; font-size: 14px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .kpi { background: rgba(2,6,23,0.7); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
+    .kpi .val { font-size: 22px; font-weight: 800; color: var(--emerald); font-family: ui-monospace, monospace; }
+    .kpi .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .section { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 26px; }
+    .section-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; gap: 12px; flex-wrap: wrap; }
+    .section-title h2 { font-size: 19px; font-weight: 700; }
+    .section-title .sub { font-size: 12px; color: var(--muted); font-family: ui-monospace, monospace; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+    .card { background: var(--card-2); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    .card h3 { font-size: 14px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .card p, .card li { font-size: 12.5px; color: #cbd5e1; }
+    .card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--sky); }
+    .tag {
+      display: inline-block; padding: 2px 7px; border-radius: 6px;
+      font-size: 11px; font-weight: 600; font-family: ui-monospace, monospace;
+      background: rgba(56,189,248,0.14); color: var(--sky); border: 1px solid rgba(56,189,248,0.3);
+    }
+    .tag.green { background: rgba(52,211,153,0.14); color: var(--emerald); border-color: rgba(52,211,153,0.3); }
+    .tag.amber { background: rgba(251,191,36,0.14); color: var(--amber); border-color: rgba(251,191,36,0.3); }
+    .tag.violet { background: rgba(167,139,250,0.14); color: var(--violet); border-color: rgba(167,139,250,0.3); }
+
+    .bar-row { display: grid; grid-template-columns: 205px 1fr 56px; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12px; }
+    .bar-track { height: 11px; background: #020617; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    .svg-wrap { width: 100%; overflow-x: auto; }
+    svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    @media (max-width: 900px) { .hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+    @media print { body { background: #020617; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <div class="badge">Arquitectura Técnica · Compilador &amp; Modernizador</div>
+        <h1><span>FMBConverter</span>: Pipeline de Conversión Oracle Forms → Web</h1>
+        <p>
+          Motor híbrido (<strong>Python/FastAPI + Node.js + .NET 8</strong>) que parsea archivos <code>.fmb / .xml</code> de Oracle Forms,
+          construye un <strong>AST completo</strong>, transpila lógica <strong>PL/SQL</strong> de forma determinística + IA,
+          genera código modular multi-target (React, Node.js, C# .NET 8) y publica versiones precompiladas con <strong>Oráculo RAG</strong>.
+        </p>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="val">AST + XML</div>
+          <div class="lbl"><code>frm_xml_parser.py</code> + <code>tree_builder.py</code></div>
+        </div>
+        <div class="kpi">
+          <div class="val" style="color:var(--sky)">3 Targets</div>
+          <div class="lbl">React JSX + Node.js + .NET 8 C#</div>
+        </div>
+        <div class="kpi">
+          <div class="val" style="color:var(--amber)">vX.Y</div>
+          <div class="lbl">Tríada versionada + <code>precompile_view.js</code></div>
+        </div>
+        <div class="kpi">
+          <div class="val" style="color:var(--violet)">RAG Vivo</div>
+          <div class="lbl">AST + Auditoría + BD <code>acsel</code></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. PIPELINE DE CONVERSIÓN -->
+    <section class="section">
+      <div class="section-title">
+        <h2>1. Pipeline Interno de Conversión (6 Fases)</h2>
+        <span class="sub">analyzer/main.py → generators/ → frontend/public/forms/</span>
+      </div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 1120 265" width="100%" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+            </marker>
+          </defs>
+
+          <!-- Fase 1 -->
+          <rect x="10" y="30" width="165" height="205" rx="14" fill="#0b1326" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="92" y="56" fill="#fbbf24" font-size="12" font-weight="700" text-anchor="middle">1. INGESTA XML</text>
+          <text x="92" y="82" fill="#e2e8f0" font-size="11" text-anchor="middle">.fmb → .xml</text>
+          <text x="92" y="106" fill="#94a3b8" font-size="10" text-anchor="middle">extractor.py</text>
+          <text x="92" y="124" fill="#94a3b8" font-size="10" text-anchor="middle">frm_xml_parser.py</text>
+          <text x="92" y="142" fill="#94a3b8" font-size="10" text-anchor="middle">scanner.py</text>
+          <text x="92" y="175" fill="#cbd5e1" font-size="10" text-anchor="middle">Extrae Windows,</text>
+          <text x="92" y="191" fill="#cbd5e1" font-size="10" text-anchor="middle">Canvases, Blocks,</text>
+          <text x="92" y="207" fill="#cbd5e1" font-size="10" text-anchor="middle">LOVs y Triggers</text>
+
+          <line x1="175" y1="132" x2="197" y2="132" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Fase 2 -->
+          <rect x="200" y="30" width="165" height="205" rx="14" fill="#0b1326" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="282" y="56" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="middle">2. AST &amp; MONGO</text>
+          <text x="282" y="82" fill="#e2e8f0" font-size="11" text-anchor="middle">tree.json</text>
+          <text x="282" y="106" fill="#94a3b8" font-size="10" text-anchor="middle">tree_builder.py</text>
+          <text x="282" y="124" fill="#94a3b8" font-size="10" text-anchor="middle">ast_mongo_pipeline.py</text>
+          <text x="282" y="142" fill="#94a3b8" font-size="10" text-anchor="middle">astMongoService.js</text>
+          <text x="282" y="175" fill="#cbd5e1" font-size="10" text-anchor="middle">Árbol normalizado</text>
+          <text x="282" y="191" fill="#cbd5e1" font-size="10" text-anchor="middle">persistido en Mongo</text>
+          <text x="282" y="207" fill="#cbd5e1" font-size="10" text-anchor="middle">para auditoría y RAG</text>
+
+          <line x1="365" y1="132" x2="387" y2="132" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Fase 3 -->
+          <rect x="390" y="30" width="165" height="205" rx="14" fill="#0b1326" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="472" y="56" fill="#a78bfa" font-size="12" font-weight="700" text-anchor="middle">3. PL/SQL → JS/C#</text>
+          <text x="472" y="82" fill="#e2e8f0" font-size="11" text-anchor="middle">Híbrido: Reglas + IA</text>
+          <text x="472" y="106" fill="#94a3b8" font-size="10" text-anchor="middle">plsql_classifier.py</text>
+          <text x="472" y="124" fill="#94a3b8" font-size="10" text-anchor="middle">plsql_transpiler.py</text>
+          <text x="472" y="142" fill="#94a3b8" font-size="10" text-anchor="middle">plsql_ai_resolver.py</text>
+          <text x="472" y="175" fill="#cbd5e1" font-size="10" text-anchor="middle">Transpila triggers y</text>
+          <text x="472" y="191" fill="#cbd5e1" font-size="10" text-anchor="middle">Program Units; cachea</text>
+          <text x="472" y="207" fill="#cbd5e1" font-size="10" text-anchor="middle">ai_resolved_triggers</text>
+
+          <line x1="555" y1="132" x2="577" y2="132" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Fase 4 -->
+          <rect x="580" y="30" width="175" height="205" rx="14" fill="#0b1326" stroke="#34d399" stroke-width="1.5"/>
+          <text x="667" y="56" fill="#34d399" font-size="12" font-weight="700" text-anchor="middle">4. CODEGEN MODULAR</text>
+          <text x="667" y="82" fill="#e2e8f0" font-size="11" text-anchor="middle">UI + Node.js + .NET 8</text>
+          <text x="667" y="106" fill="#94a3b8" font-size="10" text-anchor="middle">skill_react_node_mongo</text>
+          <text x="667" y="124" fill="#94a3b8" font-size="10" text-anchor="middle">logic_bundle_generator</text>
+          <text x="667" y="142" fill="#94a3b8" font-size="10" text-anchor="middle">modular_js / cs_splitter</text>
+          <text x="667" y="175" fill="#cbd5e1" font-size="10" text-anchor="middle">Genera src/forms/*.html</text>
+          <text x="667" y="191" fill="#cbd5e1" font-size="10" text-anchor="middle">b01..bNN.js y Queries.cs</text>
+          <text x="667" y="207" fill="#cbd5e1" font-size="10" text-anchor="middle">+ directrices_applier.py</text>
+
+          <line x1="755" y1="132" x2="777" y2="132" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Fase 5 -->
+          <rect x="780" y="30" width="160" height="205" rx="14" fill="#0b1326" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="860" y="56" fill="#38bdf8" font-size="12" font-weight="700" text-anchor="middle">5. PRECOMPILACIÓN</text>
+          <text x="860" y="82" fill="#e2e8f0" font-size="11" text-anchor="middle">JSX → _view.js</text>
+          <text x="860" y="106" fill="#94a3b8" font-size="10" text-anchor="middle">precompile_view.js</text>
+          <text x="860" y="124" fill="#94a3b8" font-size="10" text-anchor="middle">republish_view.py</text>
+          <text x="860" y="142" fill="#94a3b8" font-size="10" text-anchor="middle">conversion_auditor.py</text>
+          <text x="860" y="175" fill="#cbd5e1" font-size="10" text-anchor="middle">Elimina Babel en</text>
+          <text x="860" y="191" fill="#cbd5e1" font-size="10" text-anchor="middle">navegador y minifica</text>
+          <text x="860" y="207" fill="#cbd5e1" font-size="10" text-anchor="middle">en &lt; 1 segundo</text>
+
+          <line x1="940" y1="132" x2="962" y2="132" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr)"/>
+
+          <!-- Fase 6 -->
+          <rect x="965" y="30" width="145" height="205" rx="14" fill="#071a16" stroke="#34d399" stroke-width="2"/>
+          <text x="1037" y="56" fill="#34d399" font-size="12" font-weight="700" text-anchor="middle">6. PUBLICACIÓN</text>
+          <text x="1037" y="82" fill="#fff" font-size="11" font-weight="600" text-anchor="middle">Tríada + vX.Y</text>
+          <text x="1037" y="106" fill="#94a3b8" font-size="10" text-anchor="middle">public/forms/</text>
+          <text x="1037" y="124" fill="#94a3b8" font-size="10" text-anchor="middle">paises/gt | global</text>
+          <text x="1037" y="142" fill="#94a3b8" font-size="10" text-anchor="middle">versions/&lt;mod&gt;/</text>
+          <text x="1037" y="175" fill="#cbd5e1" font-size="10" text-anchor="middle">Lista para Atlas</text>
+          <text x="1037" y="191" fill="#cbd5e1" font-size="10" text-anchor="middle">Runtime + registro</text>
+          <text x="1037" y="207" fill="#cbd5e1" font-size="10" text-anchor="middle">en versiones.json</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 2. CONVERSIÓN PL/SQL Y BONDADES -->
+    <section class="section">
+      <div class="section-title">
+        <h2>2. Cómo Convierte el Legado y Qué Bondades Tiene</h2>
+        <span class="sub">Determinismo primero, IA solo donde aporta valor</span>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>⚙️ Transpilación Determinística + IA</h3>
+          <ul>
+            <li><strong>80%+ determinístico:</strong> <code>plsql_transpiler.py</code> convierte built-ins Oracle (<code>GO_BLOCK</code>, <code>EXECUTE_QUERY</code>, <code>SET_ITEM_PROPERTY</code>, cursores) sin gastar tokens ni depender de la IA.</li>
+            <li><strong>Resolución IA cacheada:</strong> <code>plsql_ai_resolver.py</code> resuelve triggers complejos y los guarda en <code>ai_resolved_triggers.json</code>.</li>
+            <li><strong>Auditoría cuantitativa:</strong> <code>conversion_auditor.py</code> genera <code>conversion_audit_report.json</code> y <code>transpiler_audit.json</code> por módulo.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🧩 Separación Fuente Legible vs Runtime</h3>
+          <ul>
+            <li><strong>Fuente editable (<code>frontend/src/forms/</code>):</strong> HTML + JSX limpio e indentado para que cualquier programador pueda leerlo y mantenerlo sin perderse.</li>
+            <li><strong>Runtime compilado (<code>frontend/public/forms/</code>):</strong> <code>precompile_view.js</code> compila el JSX a <code>_view.js</code> minificado; cero Babel en el navegador del usuario final.</li>
+            <li><strong>Republicación en &lt; 1s:</strong> <code>republish_view.py</code> recompila la vista sin reprocesar el <code>.fmb</code> ni llamar IA.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🔀 Generación Modular Dual-Backend</h3>
+          <ul>
+            <li><strong>Node.js modular:</strong> <code>modular_js_splitter.py</code> separa cada bloque en <code>_helpers.js</code>, <code>b01.js</code>, <code>b01_botones.js</code>, etc.</li>
+            <li><strong>.NET 8 modular:</strong> <code>dotnet_bundle_generator.py</code> + <code>modular_cs_splitter.py</code> emiten clases parciales <code>Queries.Form.cs</code>, <code>Queries.B03.cs</code> y compilan <code>FmbConverter.Api.dll</code>.</li>
+            <li><strong>Directrices visuales exactas:</strong> <code>directrices_applier.py</code> conserva coordenadas, anchos de tabla y estilos multi-tema.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. VERSIONAMIENTO Y PUBLICACIÓN -->
+    <section class="section">
+      <div class="section-title">
+        <h2>3. Versionamiento, Multi-País y Publicación hacia Atlas</h2>
+        <span class="sub">frontend/public/forms/versions/ + backend/db/versiones.json</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>📦 Estructura de Versiones e Inmutabilidad</h3>
+          <ul>
+            <li>Cada publicación genera un snapshot completo bajo <code>public/forms/versions/&lt;modulo&gt;/</code> con la tríada exacta:
+              <code>vX.Y.html</code>, <code>vX.Y_view.js</code> y <code>vX.Y_logic.js</code>.</li>
+            <li>Metadatos registrados en <code>backend/db/versiones.json</code> (fecha, módulo, versión activa) y sincronizados con <code>atlas_governance.atlas_modules</code>.</li>
+            <li><strong>Rollback instantáneo:</strong> volver a una versión anterior no requiere recompilar nada; basta apuntar a la tríada <code>vX.Y</code> previa.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🌎 Publicación Territorial por Scope</h3>
+          <ul>
+            <li>Soporta variantes por país (<code>paises/gt/</code>, <code>paises/sv/</code>) y base común (<code>global/</code>) tanto en frontend como en <code>business/paises/</code> (Node.js) y <code>Persistence/Oracle/Paises/</code> (.NET 8).</li>
+            <li>Auto-registro de métodos autorizados en <code>whitelist.json</code> para el Dispatcher único <code>POST /api</code>.</li>
+            <li>Permite probar en <strong>QA/Developer Studio</strong> antes de certificar para producción en <strong>Atlas Runtime</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. RAG Y ORÁCULO -->
+    <section class="section">
+      <div class="section-title">
+        <h2>4. Oráculo &amp; RAG Técnico (AST + Persistencia Real)</h2>
+        <span class="sub">astRagChatService.js + oraculoService.js + persistenceSource.js</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>🔮 Fuentes Indexadas por el RAG</h3>
+          <p style="margin-bottom:12px;">El Oráculo combina 5 fuentes reales antes de responder a un desarrollador:</p>
+          <div class="bar-row">
+            <span>AST Oracle Forms (tree.json)</span>
+            <div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--sky)"></div></div>
+            <strong>100%</strong>
+          </div>
+          <div class="bar-row">
+            <span>Reportes de Auditoría JSON</span>
+            <div class="bar-track"><div class="bar-fill" style="width:90%; background:var(--emerald)"></div></div>
+            <strong>Vivo</strong>
+          </div>
+          <div class="bar-row">
+            <span>MongoDB acsel (muestras reales)</span>
+            <div class="bar-track"><div class="bar-fill" style="width:85%; background:var(--amber)"></div></div>
+            <strong>Vivo</strong>
+          </div>
+          <div class="bar-row">
+            <span>Whitelist &amp; Métodos Node / .NET</span>
+            <div class="bar-track"><div class="bar-fill" style="width:80%; background:var(--violet)"></div></div>
+            <strong>O(1)</strong>
+          </div>
+          <div class="bar-row">
+            <span>rag_skills.json + _logic.js</span>
+            <div class="bar-track"><div class="bar-fill" style="width:75%; background:var(--rose)"></div></div>
+            <strong>Context</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧠 Por qué es útil para Programadores</h3>
+          <ul>
+            <li><strong>Cero alucinaciones de esquema:</strong> <code>persistenceSource.js</code> inspecciona colecciones reales de MongoDB territorial (<code>dbFactory.get('mongo', country)</code>) y devuelve muestras de documentos reales.</li>
+            <li><strong>Trazabilidad AST → Código:</strong> <code>astRagChatService.js</code> cruza bloques/triggers del <code>.fmb</code> original con el <code>_logic.js</code> y los endpoints generados para explicar por qué un campo o trigger se comporta de cierta manera.</li>
+            <li><strong>Base de OMNIA Developer Studio:</strong> Este mismo Oráculo RAG es el que alimenta a Jarvis Copilot para hacer mantenimiento asistido y verificado.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px; border-color: rgba(167,139,250,0.35);">
+        <h3 style="color:var(--violet); margin-bottom:6px;">🎯 Skills del Oráculo RAG (<code>backend/db/rag_skills.json</code>)</h3>
+        <p style="margin-bottom:12px;">
+          Los <strong>Skills</strong> son instrucciones especializadas activadas por palabras clave (<code>triggers</code>) que
+          dirigen al Oráculo RAG según el tipo de consulta técnica (AST, datos o arquitectura). Actualmente cuenta con <strong>8 skills activos</strong>:
+        </p>
+        <div class="grid-4" style="gap:10px;">
+          <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+            <span class="tag">SKL_001 · AST_CODIGO</span>
+            <strong style="display:block; font-size:12px; margin:5px 0 3px;">Impacto PL/SQL (PR_*)</strong>
+            <p style="font-size:11px; color:var(--muted);">Ubica dónde se lee, valida o modifica cada <code>PR_*</code> o campo.</p>
+          </div>
+          <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+            <span class="tag green">SKL_002 · DATOS_MONGO</span>
+            <strong style="display:block; font-size:12px; margin:5px 0 3px;">Inspector acsel</strong>
+            <p style="font-size:11px; color:var(--muted);">Detalla colecciones, semillas y relación con LOVs y bloques.</p>
+          </div>
+          <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+            <span class="tag violet">SKL_003 · ARQUITECTURA</span>
+            <strong style="display:block; font-size:12px; margin:5px 0 3px;">Análisis What-If</strong>
+            <p style="font-size:11px; color:var(--muted);">Evalúa dependencias, quién llama y riesgos antes de cambiar.</p>
+          </div>
+          <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+            <span class="tag">SKL_004 · AST_CODIGO</span>
+            <strong style="display:block; font-size:12px; margin:5px 0 3px;">Explicador PL/SQL</strong>
+            <p style="font-size:11px; color:var(--muted);">Traduce triggers y Program Units a reglas de negocio claras.</p>
+          </div>
+          <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+            <span class="tag violet">SKL_005 · ARQUITECTURA</span>
+            <strong style="display:block; font-size:12px; margin:5px 0 3px;">Guía al Desarrollador</strong>
+            <p style="font-size:11px; color:var(--muted);">Traza cambios capa por capa (Vista, <code>_logic.js</code>, Node/.NET).</p>
+          </div>
+          <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+            <span class="tag violet">SKL_006 · ARQUITECTURA</span>
+            <strong style="display:block; font-size:12px; margin:5px 0 3px;">Auditor de Paridad</strong>
+            <p style="font-size:11px; color:var(--muted);">Compara AST legado <code>.fmb</code> vs código convertido y brechas.</p>
+          </div>
+          <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+            <span class="tag">SKL_007 · AST_CODIGO</span>
+            <strong style="display:block; font-size:12px; margin:5px 0 3px;">Matriz de Pruebas QA</strong>
+            <p style="font-size:11px; color:var(--muted);">Genera casos UAT con datos reales de <code>acsel</code> y alertas.</p>
+          </div>
+          <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+            <span class="tag violet">SKL_008 · ARQUITECTURA</span>
+            <strong style="display:block; font-size:12px; margin:5px 0 3px;">Documentador Funcional</strong>
+            <p style="font-size:11px; color:var(--muted);">Redacta manuales de usuario y especificación por módulo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. RESUMEN TÉCNICO -->
+    <section class="section">
+      <div class="section-title">
+        <h2>5. Mapa Rápido de Componentes Clave</h2>
+        <span class="sub">Para consulta directa del equipo de desarrollo</span>
+      </div>
+      <div class="grid-4">
+        <div class="card">
+          <h3><span class="tag amber">Python</span> Analizador</h3>
+          <p><code>FastAPI</code>, <code>frm_xml_parser.py</code>, <code>tree_builder.py</code>, <code>plsql_transpiler.py</code>. Extrae AST y transpila PL/SQL.</p>
+        </div>
+        <div class="card">
+          <h3><span class="tag">Node.js</span> Precompilador</h3>
+          <p><code>precompile_view.js</code>, <code>astRagChatService.js</code>, <code>oraculoService.js</code>. Compila JSX y ejecuta el RAG.</p>
+        </div>
+        <div class="card">
+          <h3><span class="tag violet">.NET 8</span> Generador C#</h3>
+          <p><code>dotnet_bundle_generator.py</code> y <code>modular_cs_splitter.py</code>. Genera handlers y queries C# compilables.</p>
+        </div>
+        <div class="card">
+          <h3><span class="tag green">MongoDB</span> Persistencia</h3>
+          <p>Almacena AST, auditorías de conversión, muestras de <code>acsel</code> y catálogo de versiones.</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</body>
+</html>

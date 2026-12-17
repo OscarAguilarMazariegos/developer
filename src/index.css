@@ -1,1 +1,103 @@
 @import "tailwindcss";
+
+/* Modo Claro para OMNIA Developer Studio */
+[data-ui-mode="light"] {
+  color-scheme: light;
+}
+
+[data-ui-mode="light"].bg-slate-950,
+[data-ui-mode="light"] .bg-slate-950 {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+[data-ui-mode="light"] .bg-slate-950\/70,
+[data-ui-mode="light"] .bg-slate-950\/60,
+[data-ui-mode="light"] .bg-slate-950\/50,
+[data-ui-mode="light"] .bg-slate-950\/80 {
+  background-color: #f1f5f9 !important;
+}
+
+[data-ui-mode="light"] .bg-slate-950\/30 {
+  background-color: #e2e8f0 !important;
+}
+
+[data-ui-mode="light"] .bg-slate-900,
+[data-ui-mode="light"] .bg-slate-900\/70,
+[data-ui-mode="light"] .bg-slate-900\/60,
+[data-ui-mode="light"] .bg-slate-900\/80 {
+  background-color: #ffffff !important;
+}
+
+[data-ui-mode="light"] .bg-slate-800,
+[data-ui-mode="light"] .bg-slate-800\/70,
+[data-ui-mode="light"] .bg-slate-800\/60 {
+  background-color: #e2e8f0 !important;
+}
+
+[data-ui-mode="light"] .border-slate-800,
+[data-ui-mode="light"] .border-slate-800\/70 {
+  border-color: #e2e8f0 !important;
+}
+
+[data-ui-mode="light"] .border-slate-700 {
+  border-color: #cbd5e1 !important;
+}
+
+[data-ui-mode="light"] .text-slate-100,
+[data-ui-mode="light"] .text-white {
+  color: #0f172a !important;
+}
+
+[data-ui-mode="light"] .text-slate-200 {
+  color: #1e293b !important;
+}
+
+[data-ui-mode="light"] .text-slate-300 {
+  color: #334155 !important;
+}
+
+[data-ui-mode="light"] .text-slate-400,
+[data-ui-mode="light"] .text-slate-500 {
+  color: #64748b !important;
+}
+
+[data-ui-mode="light"] .text-sky-300,
+[data-ui-mode="light"] .text-sky-200,
+[data-ui-mode="light"] .text-sky-400 {
+  color: #0369a1 !important;
+}
+
+[data-ui-mode="light"] .text-emerald-300,
+[data-ui-mode="light"] .text-emerald-400 {
+  color: #047857 !important;
+}
+
+[data-ui-mode="light"] .text-violet-300,
+[data-ui-mode="light"] .text-violet-400 {
+  color: #6d28d9 !important;
+}
+
+[data-ui-mode="light"] .text-fuchsia-300,
+[data-ui-mode="light"] .text-fuchsia-200 {
+  color: #a21caf !important;
+}
+
+[data-ui-mode="light"] .text-amber-300 {
+  color: #b45309 !important;
+}
+
+[data-ui-mode="light"] .text-rose-300,
+[data-ui-mode="light"] .text-rose-400,
+[data-ui-mode="light"] .text-rose-100 {
+  color: #be123c !important;
+}
+
+/* Mantener texto blanco legible sobre botones primarios con fondo sólido */
+[data-ui-mode="light"] button.bg-sky-500,
+[data-ui-mode="light"] button.bg-emerald-600,
+[data-ui-mode="light"] button.bg-fuchsia-600,
+[data-ui-mode="light"] button.bg-rose-600,
+[data-ui-mode="light"] button.from-fuchsia-600 {
+  color: #ffffff !important;
+}

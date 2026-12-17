@@ -3,6 +3,7 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { getOraculoContext } from './oraculoService.mjs';
+import { selectSkillsForContext } from './skillsService.mjs';
 import {
   readSourceFileSafe,
   searchInSourceFile,
@@ -11,6 +12,21 @@ import {
 } from './sourcesService.mjs';
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+
+async function fetchGeminiWithTimeout(url, options, timeoutMs = 300_000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error(`Tiempo de espera agotado (${Math.round(timeoutMs / 1000)}s) esperando respuesta del modelo.`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function extractJsonBlocks(text) {
   const blocks = [];
@@ -144,6 +160,12 @@ async function executeAgentTool(name, args, { roots, activeScope }) {
           const searchStr = cleanPatchEdge(p.search);
           const replaceStr = cleanPatchEdge(p.replace ?? '');
 
+          if (searchStr.trim() === replaceStr.trim()) {
+            allOk = false;
+            results.push({ index: i + 1, file: relFile, matched: false, error: 'Parche sin cambios (search y replace son idénticos).' });
+            continue;
+          }
+
           let nextContent = null;
           let mode = 'NOT_FOUND';
           if (content.includes(searchStr)) {
@@ -212,6 +234,8 @@ export async function runJarvisCopilot({
   dotnetBackendDir,
   acselDbName,
   developerDbName,
+  skillOverride = 'auto',
+  roleId = 'senior_dev',
 }) {
   const userPrompt = String(prompt || '').trim();
   if (!userPrompt) {
@@ -222,7 +246,7 @@ export async function runJarvisCopilot({
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY no está configurada en .env.');
   }
-  const model = String(modelOverride || '').trim() || process.env.ATLAS_GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = String(modelOverride || '').trim() || process.env.ATLAS_GEMINI_MODEL || 'gemini-3.8-flash';
 
   let ragContext = null;
   if (useRag) {
@@ -269,17 +293,37 @@ ${JSON.stringify(ragContext, null, 2)}`
     .map((m) => `${m.role === 'user' ? 'Desarrollador' : 'Jarvis'}: ${m.text}`)
     .join('\n');
 
+  const { detectedTech, activeRole, activeSkills } = await selectSkillsForContext({
+    currentModel,
+    ragContext,
+    userPrompt,
+    skillOverride,
+    roleId,
+  });
+
+  const roleBlock = activeRole
+    ? `\n[PERFIL ACTIVO: ${activeRole.name}]\n${activeRole.systemPersona}\n`
+    : '';
+
+  const skillsBlock = activeSkills.length
+    ? activeSkills
+        .map((s) => `[SKILL ACTIVO: ${s.name} (${s.tech})]\n${s.instructions}`)
+        .join('\n\n')
+    : '';
+
   const systemPrompt = `Eres Jarvis, un Programador Senior y Arquitecto de Software de OMNIA Developer Studio.
-Ayudas a dar mantenimiento a formularios Atlas (React/HTML/_view.js/_logic.js) y backends Node.js y .NET, y a diseñar nuevos programas en la BD developer.
+Ayudas a dar mantenimiento a aplicaciones Atlas (Forms FMB, Forté 4GL, Reportes RDF, backends Node.js y .NET) y a diseñar nuevos programas en la BD developer.
+${roleBlock}
+TECNOLOGÍA DETECTADA DEL PROGRAMA ACTIVO: ${detectedTech}
+${skillsBlock}
 
 FLUJO DE TRABAJO OBLIGATORIO (COMO PROGRAMADOR SENIOR):
-1. Si necesitas inspeccionar código adicional que NO esté en \`formaActivaSnippets\` (por ejemplo en \`_logic.js\`, Node.js o .NET), usa \`search_in_file\` o \`read_file_slice\`. Si ya tienes los fragmentos en \`formaActivaSnippets\`, ve directo a preparar tus parches.
-2. Cuando vayas a proponer parches sobre archivos existentes (\`forms_src\`, \`forms\`, \`node\`, \`dotnet\`):
-   - **PREFERENCIA DE FUENTE LEGIBLE:** Si \`editableSourceTarget\` es \`"forms_src"\`, SIEMPRE edita el archivo legible sin minificar en \`forms_src\` (ej. \`target: "forms_src", file: "paises/gt/consorci.html"\` usando JSX limpio). NO edites el compilado \`_view.js\` cuando exista el fuente en \`forms_src\`.
+1. Sigue estrictamente únicamente las reglas del [SKILL ACTIVO] arriba indicado; NO mezcles convenciones de otras tecnologías.
+2. Si necesitas inspeccionar código adicional que NO esté en \`formaActivaSnippets\` (por ejemplo en \`_logic.js\`, Node.js o .NET), usa \`search_in_file\` o \`read_file_slice\`. **IMPORTANTE:** Cuando la solicitud o un \`[SKILL ACTIVO]\` pida un cambio global (*"todos los títulos y etiquetas de campos"*), NO te limites al primer fragmento de \`formaActivaSnippets\`: usa \`search_in_file\` para localizar todas las etiquetas (\`<label\`, \`<h1\`, \`<h2\`, \`<h3\`, etc.) en el archivo completo, o agrega un bloque \`<style>\` con selectores **específicos** (ej. \`h1, h2, h3, h4, label { ... }\` — NUNCA uses \`*\`, \`body\`, \`div\`, \`span\`, \`p\`, \`input\` ni \`button\` para no afectar textos generales ni inputs). Si ya tienes todos los fragmentos necesarios, ve directo a preparar tus parches.
+3. Cuando vayas a proponer parches sobre archivos existentes (\`forms_src\`, \`forms\`, \`node\`, \`dotnet\`):
    - En \`search\`, NO incluyas números de línea como \`158: \` ni separadores; copia únicamente el código exacto del archivo.
-   - Si agregas un tab nuevo en un \`<modulo>.html\` de \`forms_src\`, parcha los 3 puntos en JSX: \`allTabIds\`, el botón \`data-tab="..."\` antes de \`"Ir a Pestaña"\`, y el panel antes de \`id="fmb-dialog-modals"\`.
    - **OBLIGATORIO:** Llama a \`verify_patches\` con tus parches. Si \`allOk\` es \`false\`, usa \`search_in_file\` para corregir el \`search\` que falló y vuelve a llamar a \`verify_patches\`. En cuanto \`allOk\` sea \`true\`, responde inmediatamente al usuario con el **Plan de Cambio** y el bloque \`\`\`json ... \`\`\` al final.
-3. En tu respuesta final al desarrollador, explica el **Plan de Cambio** en español claro (sin pegar el bloque JSON en el texto narrativo; solo pon el bloque \`\`\`json ... \`\`\` al final con \`summary\` y \`patches\` ya verificados):
+4. En tu respuesta final al desarrollador, explica el **Plan de Cambio** en español claro (sin pegar el bloque JSON en el texto narrativo; solo pon el bloque \`\`\`json ... \`\`\` al final con \`summary\` y \`patches\` ya verificados):
 
 \`\`\`json
 {
@@ -296,7 +340,7 @@ FLUJO DE TRABAJO OBLIGATORIO (COMO PROGRAMADOR SENIOR):
 }
 \`\`\`
 
-4. Si el desarrollador pide crear o editar un programa nuevo en \`developer.model_definitions\`, incluye al final UN bloque \`\`\`json ... \`\`\` con \`coleccion\`, \`singular\`, \`plural\`, \`icono\`, \`layoutAgrupacion\` y \`fields\`.
+5. Si el desarrollador pide crear o editar un programa nuevo en \`developer.model_definitions\`, incluye al final UN bloque \`\`\`json ... \`\`\` con \`coleccion\`, \`singular\`, \`plural\`, \`icono\`, \`layoutAgrupacion\` y \`fields\`.
 ${modelContextBlock}
 ${ragContextBlock}
 
@@ -315,15 +359,19 @@ ${userPrompt}`;
   let finalText = '';
 
   for (let step = 0; step < 10; step++) {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents,
-        tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
-        generationConfig: { temperature: 0.25, maxOutputTokens: 4096 },
-      }),
-    });
+    const res = await fetchGeminiWithTimeout(
+      url,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents,
+          tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
+          generationConfig: { temperature: 0.25, maxOutputTokens: 8192 },
+        }),
+      },
+      300_000
+    );
 
     if (!res.ok) {
       const errBody = await res.text();
@@ -370,16 +418,20 @@ ${userPrompt}`;
         text: 'Deja de usar herramientas y entrega ahora tu respuesta final en español con el Plan de Cambio y el bloque ```json ... ```.',
       });
     }
-    const finalRes = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents,
-        tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
-        toolConfig: { functionCallingConfig: { mode: 'NONE' } },
-        generationConfig: { temperature: 0.25, maxOutputTokens: 4096 },
-      }),
-    });
+    const finalRes = await fetchGeminiWithTimeout(
+      url,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents,
+          tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
+          toolConfig: { functionCallingConfig: { mode: 'NONE' } },
+          generationConfig: { temperature: 0.25, maxOutputTokens: 8192 },
+        }),
+      },
+      300_000
+    );
     if (finalRes.ok) {
       const finalData = await finalRes.json();
       finalText =
@@ -406,6 +458,9 @@ ${userPrompt}`;
     schema,
     plan,
     model,
+    detectedTech,
+    activeRole: activeRole ? { id: activeRole.id, name: activeRole.name, short: activeRole.short } : null,
+    activeSkills: activeSkills.map(({ id, name, tech }) => ({ id, name, tech })),
     ragSummary: ragContext
       ? {
           coleccionesAcsel: ragContext.coleccionesAcsel.length,

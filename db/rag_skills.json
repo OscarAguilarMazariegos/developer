@@ -1,0 +1,197 @@
+[
+  {
+    "id": "SKL_001",
+    "titulo": "Inspector de Colecciones y Semillas acsel",
+    "categoria": "DATOS_MONGO",
+    "tech": "GLOBAL",
+    "triggers": [
+      "acsel",
+      "coleccion",
+      "colección",
+      "mongo",
+      "semilla",
+      "tabla",
+      "lov",
+      "campos"
+    ],
+    "activo": true,
+    "instruccion": "Cuando la consulta involucre colecciones operativas, semillas o tablas de LOV en MongoDB acsel, detalla las colecciones existentes, sus campos inferidos y cómo se relacionan con los módulos activos.",
+    "fechaCreacion": "2026-12-16T00:00:00.000Z"
+  },
+  {
+    "id": "SKL_002",
+    "titulo": "Análisis de Impacto ante Cambios (What-If)",
+    "categoria": "ARQUITECTURA",
+    "tech": "GLOBAL",
+    "triggers": [
+      "impacto",
+      "que pasa si",
+      "qué pasa si",
+      "afecta",
+      "dependencia",
+      "quien llama",
+      "quién llama"
+    ],
+    "activo": true,
+    "instruccion": "Estructura el análisis de impacto en secciones claras: 1) Qué hace el módulo/función, 2) Qué vistas o controladores lo invocan, 3) Qué tablas/colecciones acsel lee o modifica, y 4) Riesgos principales antes de aplicar el cambio.",
+    "fechaCreacion": "2026-12-16T00:00:00.000Z"
+  },
+  {
+    "id": "SKL_003",
+    "titulo": "Soporte Formularios FMB (JSX / forms_src)",
+    "categoria": "SOPORTE",
+    "tech": "forms_fmb",
+    "triggers": [
+      "tab",
+      "pestaña",
+      "pestana",
+      "bloque",
+      "consorci",
+      "formulario",
+      "fmb",
+      "showif",
+      "campo"
+    ],
+    "activo": true,
+    "instruccion": "En formularios FMB, verifica siempre el fuente legible en forms_src (.html JSX) y su _logic.js asociado antes de proponer cambios, sincronizando allTabIds, botón data-tab y panel accordion-section.",
+    "fechaCreacion": "2026-12-16T00:00:00.000Z"
+  },
+  {
+    "id": "SKL_004",
+    "titulo": "Soporte Módulos Forté 4GL (forte_*)",
+    "categoria": "SOPORTE",
+    "tech": "forte_4gl",
+    "triggers": [
+      "forte",
+      "asegurado",
+      "cobertura",
+      "checkbox",
+      "lista",
+      "estado",
+      "backend"
+    ],
+    "activo": true,
+    "instruccion": "En módulos Forté 4GL (forte_*), analiza el HTML autocontenido en forms/, su forteAst y los endpoints Node.js en business/ y persistence/. Nunca apliques convenciones de FMB (allTabIds / fmb-dialog-modals).",
+    "fechaCreacion": "2026-12-16T00:00:00.000Z"
+  },
+  {
+    "id": "SKL_005",
+    "titulo": "Soporte Reportes RDF (RPT_*)",
+    "categoria": "SOPORTE",
+    "tech": "reports_rdf",
+    "triggers": [
+      "reporte",
+      "rpt_",
+      "columna",
+      "sql",
+      "data model",
+      "parametro",
+      "parámetro",
+      "ejecutar",
+      "ciecaja"
+    ],
+    "activo": true,
+    "instruccion": "En reportes RDF (RPT_*), cruza los parámetros P_*, la consulta SQL/Data Model, el método BFF OP_RPT_*_EJECUTAR en whitelist/business y las tablas renderizadas en el HTML del reporte.",
+    "fechaCreacion": "2026-12-16T00:00:00.000Z"
+  },
+  {
+    "id": "SKL_006",
+    "titulo": "Explicador Funcional y de Negocio",
+    "categoria": "ARQUITECTURA",
+    "tech": "GLOBAL",
+    "triggers": [
+      "como funciona",
+      "cómo funciona",
+      "para que sirve",
+      "para qué sirve",
+      "que hace",
+      "qué hace",
+      "explica",
+      "explicame",
+      "explícame",
+      "resumen",
+      "logica",
+      "lógica"
+    ],
+    "activo": true,
+    "instruccion": "Cuando el usuario pregunte cómo funciona, qué hace o para qué sirve un módulo, pantalla, endpoint o función, explica con claridad: 1) Propósito de negocio en lenguaje sencillo, 2) Parámetros/campos de entrada y salida, 3) Flujo paso a paso (consultas, cálculos, validaciones y reglas), 4) Colecciones/tablas de acsel que lee o modifica y alertas que puede lanzar, y 5) En qué parte del programa o BFF se ejecuta.",
+    "fechaCreacion": "2026-12-16T00:00:00.000Z"
+  },
+  {
+    "id": "SKL_007",
+    "titulo": "Guía de Soporte y Diagnóstico Multi-Capa",
+    "categoria": "SOPORTE",
+    "tech": "GLOBAL",
+    "triggers": [
+      "soporte",
+      "ticket",
+      "error",
+      "falla",
+      "bug",
+      "no funciona",
+      "diagnostica",
+      "diagnosticar",
+      "arreglar",
+      "corregir"
+    ],
+    "activo": true,
+    "instruccion": "Para tickets de soporte, errores en tiempo de ejecución o fallas reportadas, analiza todas las capas reales involucradas (Vista HTML/JSX, _logic.js si existe, BFF whitelist, business/persistence en Node.js o .NET, y datos en MongoDB acsel). Estructura el diagnóstico en: 1) Causa raíz probable y archivo exacto, 2) Datos/colecciones de acsel implicados, y 3) Solución concreta respetando la tecnología del módulo.",
+    "fechaCreacion": "2026-12-16T00:00:00.000Z"
+  },
+  {
+    "id": "SKL_008",
+    "titulo": "Generador de Matriz de Pruebas QA",
+    "categoria": "AST_CODIGO",
+    "tech": "GLOBAL",
+    "triggers": [
+      "prueba",
+      "pruebas",
+      "qa",
+      "test",
+      "matriz",
+      "casos de prueba",
+      "uat",
+      "escenario",
+      "escenarios"
+    ],
+    "activo": true,
+    "instruccion": "Genera una matriz estructurada de casos de prueba QA/UAT a partir de las validaciones, reglas, botones, LOVs, parámetros y alertas del módulo activo, usando datos reales observados en MongoDB acsel. Incluye para cada caso: ID, Escenario, Precondiciones/Datos reales de acsel, Pasos en pantalla y Resultado/Alerta esperada (tanto camino feliz como casos negativos).",
+    "fechaCreacion": "2026-12-16T00:00:00.000Z"
+  },
+  {
+    "id": "SKL_009",
+    "titulo": "Documentador Funcional y Manual de Usuario",
+    "categoria": "ARQUITECTURA",
+    "tech": "GLOBAL",
+    "triggers": [
+      "documenta",
+      "documentar",
+      "documentacion",
+      "documentación",
+      "manual",
+      "guia de usuario",
+      "guía de usuario",
+      "especificacion",
+      "especificación",
+      "funcional"
+    ],
+    "activo": true,
+    "instruccion": "Redacta un manual operativo y especificación funcional clara en lenguaje de negocio (evitando jerga innecesaria de código). Estructura el documento en: 1) Objetivo del programa/reporte, 2) Pestañas, secciones o parámetros clave, 3) Listas de valores (LOV) y catálogos, 4) Botones y acciones principales paso a paso, y 5) Reglas de negocio y mensajes de validación que verá el usuario.",
+    "fechaCreacion": "2026-12-16T00:00:00.000Z"
+  },
+  {
+    "id": "SKL_010",
+    "titulo": "Títulos en legra azul cursiva",
+    "categoria": "SOPORTE",
+    "tech": "forte_4gl",
+    "triggers": [
+      "títulos",
+      "cursiva",
+      "letra azul"
+    ],
+    "activo": true,
+    "instruccion": "Para todos los títulos y etiquetas de campos, la letra debe ser cursiva en letra bold, con un numero de 18 pt.",
+    "fechaCreacion": "2026-12-16T23:25:33.531Z",
+    "fechaModificacion": "2026-12-16T23:31:33.552Z"
+  }
+]

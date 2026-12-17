@@ -8,18 +8,23 @@ import {
   Layers,
   Loader2,
   LogOut,
+  Moon,
   PanelRightOpen,
   Plus,
   RefreshCw,
   Rocket,
   Save,
   Search,
+  Sparkles,
+  Sun,
   Table2,
 } from 'lucide-react';
 import JarvisCopilot from './components/JarvisCopilot.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import LandingLogin from './components/LandingLogin.jsx';
+import SkillsPlaybook from './components/SkillsPlaybook.jsx';
 import { getSkinTheme } from './themeSkins.js';
+import { groupSkillsByTech } from './skillsTech.js';
 
 const EMPTY_SCHEMA = {
   coleccion: 'nuevo_catalogo',
@@ -58,7 +63,12 @@ export default function App() {
   const [activeProfile, setActiveProfile] = useState(null);
   const [atlasThemes, setAtlasThemes] = useState([]);
   const [atlasTheme, setAtlasTheme] = useState('legado');
+  const [uiMode, setUiMode] = useState(() => localStorage.getItem('omnia_ui_mode') || 'dark');
   const iframeRef = useRef(null);
+  const [runtimeError, setRuntimeError] = useState(null);
+  const [diagnosePrompt, setDiagnosePrompt] = useState(null);
+  const [programExpediente, setProgramExpediente] = useState(null);
+  const [expedienteOpen, setExpedienteOpen] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
   const [authUser, setAuthUser] = useState(null);
   const [activeTab, setActiveTab] = useState('designer');
@@ -71,6 +81,12 @@ export default function App() {
   // Oráculo tab state
   const [ragQuery, setRagQuery] = useState('');
   const [ragAnswer, setRagAnswer] = useState('');
+  const [ragSkillsUsed, setRagSkillsUsed] = useState([]);
+  const [ragActiveRole, setRagActiveRole] = useState(null);
+  const [ragRoleId, setRagRoleId] = useState('senior_dev');
+  const [expertRoles, setExpertRoles] = useState([]);
+  const [ragSkillOverride, setRagSkillOverride] = useState('auto');
+  const [ragSkillOptions, setRagSkillOptions] = useState({ builtIn: [], custom: [] });
   const [ragLoading, setRagLoading] = useState(false);
 
   // Explorador de fuentes Node.js / .NET / Forms
@@ -97,6 +113,93 @@ export default function App() {
     } catch {
       // ignore
     }
+  };
+
+  useEffect(() => {
+    setRuntimeError(null);
+    if (!selectedProgram?.slug || selectedProgram?.schema) {
+      setProgramExpediente(null);
+      return;
+    }
+    fetch(
+      `/api/programs/expediente?slug=${encodeURIComponent(selectedProgram.slug)}&scope=${encodeURIComponent(activeScope)}`
+    )
+      .then((r) => r.json())
+      .then((d) => setProgramExpediente(d?.layers ? d : null))
+      .catch(() => setProgramExpediente(null));
+  }, [selectedProgram?.slug, activeScope, iframeKey]);
+
+  const attachIframeErrorMonitor = () => {
+    try {
+      const win = iframeRef.current?.contentWindow;
+      if (!win || win.__omniaErrorMonitorAttached) return;
+      win.__omniaErrorMonitorAttached = true;
+
+      const report = (message, source = 'runtime') => {
+        const clean = String(message || '').trim();
+        if (!clean) return;
+        setRuntimeError({
+          message: clean.slice(0, 500),
+          source,
+          program: selectedProgram?.moduleCode || selectedProgram?.slug || '',
+          scope: activeScope,
+          timestamp: new Date().toLocaleTimeString(),
+        });
+      };
+
+      win.addEventListener('error', (ev) => {
+        const detail = ev?.error?.message || ev?.message || 'Error de ejecución en vista previa';
+        report(detail, 'js-error');
+      });
+
+      win.addEventListener('unhandledrejection', (ev) => {
+        const reason = ev?.reason?.message || ev?.reason || 'Promesa rechazada sin capturar';
+        report(reason, 'promise');
+      });
+
+      const origConsoleError = win.console?.error?.bind(win.console);
+      if (origConsoleError) {
+        win.console.error = (...args) => {
+          origConsoleError(...args);
+          const text = args
+            .map((a) => (a instanceof Error ? a.message : typeof a === 'object' ? JSON.stringify(a) : String(a)))
+            .join(' ');
+          if (text && !text.includes('Download the React DevTools')) {
+            report(text, 'console.error');
+          }
+        };
+      }
+
+      if (typeof win.fetch === 'function') {
+        const origFetch = win.fetch.bind(win);
+        win.fetch = async (...args) => {
+          const res = await origFetch(...args);
+          if (!res.ok) {
+            try {
+              const clone = res.clone();
+              const bodyText = await clone.text();
+              const reqUrl = typeof args[0] === 'string' ? args[0] : args[0]?.url || '';
+              report(`HTTP ${res.status} en ${reqUrl}: ${bodyText.slice(0, 260)}`, 'http');
+            } catch {
+              report(`Error HTTP ${res.status}`, 'http');
+            }
+          }
+          return res;
+        };
+      }
+    } catch {
+      // Cross-origin or unloaded iframe
+    }
+  };
+
+  const handleDiagnoseRuntimeError = () => {
+    if (!runtimeError) return;
+    setCopilotOpen(true);
+    const prog = runtimeError.program || selectedProgram?.moduleCode || selectedProgram?.slug || 'programa actual';
+    setDiagnosePrompt({
+      id: Date.now(),
+      text: `Diagnostica y propón la corrección para este error detectado en tiempo de ejecución en ${prog} (scope: ${runtimeError.scope}, origen: ${runtimeError.source}):\n\n${runtimeError.message}`,
+    });
   };
 
   useEffect(() => {
@@ -134,6 +237,21 @@ export default function App() {
       .then((d) => {
         setProfiles(d.profiles || []);
         setActiveProfile(d.activeProfile || null);
+      })
+      .catch(() => {});
+    fetch('/api/rag/skills')
+      .then((r) => r.json())
+      .then((d) => {
+        setRagSkillOptions({
+          builtIn: Array.isArray(d.builtIn) ? d.builtIn : [],
+          custom: Array.isArray(d.skills) ? d.skills.filter((s) => s.activo !== false) : [],
+        });
+      })
+      .catch(() => {});
+    fetch('/api/oraculo/roles')
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.roles)) setExpertRoles(d.roles);
       })
       .catch(() => {});
     fetch('/api/atlas/themes')
@@ -279,17 +397,24 @@ export default function App() {
     }
   };
 
-  const openSourceFile = async (filePath) => {
+  const openSourceFile = async (filePath, targetOverride = null) => {
+    const activeTarget = targetOverride || sourceTarget;
     setSelectedSourceFile(filePath);
     try {
       const res = await fetch(
-        `/api/sources/file?target=${encodeURIComponent(sourceTarget)}&path=${encodeURIComponent(filePath)}`
+        `/api/sources/file?target=${encodeURIComponent(activeTarget)}&path=${encodeURIComponent(filePath)}`
       );
       const data = await res.json();
       setSourceContent(data.content || data.error || '');
     } catch (err) {
       setSourceContent(`Error: ${err.message}`);
     }
+  };
+
+  const jumpToSourceFile = async (target, filePath) => {
+    setActiveTab('sources');
+    await loadSourceTree(target);
+    await openSourceFile(filePath, target);
   };
 
   const handlePublishVersion = async () => {
@@ -321,24 +446,48 @@ export default function App() {
     }
   };
 
-  const handleOraculoQuery = async (e) => {
-    e.preventDefault();
+  const runOraculoWithSkills = async (overrideSkill = ragSkillOverride, overrideRole = ragRoleId) => {
     if (!ragQuery.trim() || ragLoading) return;
     setRagLoading(true);
     setRagAnswer('');
+    setRagSkillsUsed([]);
+    setRagActiveRole(null);
     try {
       const res = await fetch('/api/oraculo/query', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: ragQuery }),
+        body: JSON.stringify({
+          query: ragQuery,
+          collectionHint: selectedProgram?.slug || '',
+          skillOverride: overrideSkill || 'auto',
+          roleId: overrideRole || 'senior_dev',
+        }),
       });
       const data = await res.json();
       setRagAnswer(data.answer || data.error || 'Sin respuesta');
+      setRagSkillsUsed(Array.isArray(data.skillsUsed) ? data.skillsUsed : []);
+      setRagActiveRole(data.activeRole || null);
     } catch (err) {
       setRagAnswer(`Error: ${err.message}`);
     } finally {
       setRagLoading(false);
     }
+  };
+
+  const handleOraculoQuery = async (e) => {
+    e.preventDefault();
+    await runOraculoWithSkills(ragSkillOverride);
+  };
+
+  const handleApplySkillInJarvis = (skill) => {
+    setActiveTab('designer');
+    setCopilotOpen(true);
+    const prog = selectedProgram?.moduleCode || selectedProgram?.slug || currentModel?.coleccion || 'el programa activo';
+    setDiagnosePrompt({
+      id: Date.now(),
+      skillOverride: skill.id,
+      text: `Aplica el skill "${skill.titulo}" (${skill.id} · ${skill.tech || 'GLOBAL'}) sobre ${prog} y entrega el análisis o plan de cambio correspondiente.`,
+    });
   };
 
   const skin = getSkinTheme(activeProfile?.themeColor);
@@ -356,8 +505,16 @@ export default function App() {
     return <LandingLogin onAuthenticated={(user) => setAuthUser(user)} />;
   }
 
+  const toggleUiMode = () => {
+    setUiMode((prev) => {
+      const next = prev === 'light' ? 'dark' : 'light';
+      localStorage.setItem('omnia_ui_mode', next);
+      return next;
+    });
+  };
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div data-ui-mode={uiMode} className="min-h-screen bg-slate-950 text-slate-100 flex flex-col transition-colors">
       <header className={`border-b border-slate-800 ${skin.headerBorder} bg-slate-900/70 backdrop-blur px-6 py-4 flex flex-wrap items-center justify-between gap-4`}>
         <div className="flex items-center gap-3">
           <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${skin.logoBox}`}>
@@ -412,6 +569,15 @@ export default function App() {
           </span>
           <button
             type="button"
+            onClick={toggleUiMode}
+            title={uiMode === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
+            className="px-2.5 py-1 rounded-full border border-slate-700 bg-slate-800/70 hover:border-sky-500/40 text-slate-300 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            {uiMode === 'light' ? <Moon className="w-3.5 h-3.5 text-slate-700" /> : <Sun className="w-3.5 h-3.5 text-amber-300" />}
+            <span>{uiMode === 'light' ? 'Oscuro' : 'Claro'}</span>
+          </button>
+          <button
+            type="button"
             onClick={handleLogout}
             title={`Cerrar sesión (${authUser.fullName || authUser.username})`}
             className="px-2.5 py-1 rounded-full border border-slate-700 bg-slate-800/70 hover:border-rose-500/40 hover:text-rose-300 text-slate-300 inline-flex items-center gap-1.5 cursor-pointer"
@@ -427,6 +593,7 @@ export default function App() {
           { id: 'designer', label: `Programas / Forms (${programs.length})`, icon: Layers },
           { id: 'sources', label: 'Fuentes Node / .NET', icon: Code2 },
           { id: 'oraculo', label: `Oráculo RAG (${collections.length} colecciones)`, icon: Database },
+          { id: 'skills', label: 'Skills Playbook', icon: Sparkles },
           { id: 'publisher', label: `Publicador Atlas (${modules.length} módulos)`, icon: Rocket },
           { id: 'antigravity', label: 'Antigravity MCP', icon: Cpu },
         ].map((tab) => {
@@ -626,6 +793,83 @@ export default function App() {
 
               {selectedProgram && !selectedProgram.schema ? (
                 <div className="space-y-3">
+                  {programExpediente && (() => {
+                    const totalFiles =
+                      (programExpediente.layers?.formsSrc?.length || 0) +
+                      (programExpediente.layers?.forms?.length || 0) +
+                      (programExpediente.layers?.node?.length || 0) +
+                      (programExpediente.layers?.dotnet?.length || 0);
+                    return (
+                      <div className="rounded-xl border border-slate-800 bg-slate-950/50 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setExpedienteOpen((v) => !v)}
+                          className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-slate-900/40 rounded-xl"
+                        >
+                          <span className="font-semibold text-slate-300">
+                            Expediente ({programExpediente.tech}) ·{' '}
+                            <span className="text-slate-400 font-normal">
+                              {totalFiles} {totalFiles === 1 ? 'archivo' : 'archivos'}
+                            </span>
+                          </span>
+                          <span className="text-[10px] text-sky-300 font-medium">
+                            {expedienteOpen ? '▲ Ocultar' : '▼ Mostrar'}
+                          </span>
+                        </button>
+                        {expedienteOpen && (
+                          <div className="px-3 pb-2.5 pt-1 border-t border-slate-800/70 flex flex-wrap items-center gap-1.5">
+                            {(programExpediente.layers?.formsSrc || []).map((f) => (
+                              <button
+                                key={`fsrc-${f}`}
+                                type="button"
+                                onClick={() => jumpToSourceFile('forms_src', f)}
+                                title={`Abrir ${f} (forms_src)`}
+                                className="px-2 py-0.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 font-mono hover:bg-emerald-500/20 cursor-pointer"
+                              >
+                                src: {f.split('/').pop()}
+                              </button>
+                            ))}
+                            {(programExpediente.layers?.forms || []).map((f) => (
+                              <button
+                                key={`frm-${f}`}
+                                type="button"
+                                onClick={() => jumpToSourceFile('forms', f)}
+                                title={`Abrir ${f} (forms)`}
+                                className="px-2 py-0.5 rounded-md border border-sky-500/30 bg-sky-500/10 text-sky-300 font-mono hover:bg-sky-500/20 cursor-pointer"
+                              >
+                                ui: {f.split('/').pop()}
+                              </button>
+                            ))}
+                            {(programExpediente.layers?.node || []).map((f) => (
+                              <button
+                                key={`node-${f}`}
+                                type="button"
+                                onClick={() => jumpToSourceFile('node', f)}
+                                title={`Abrir ${f} (Node.js)`}
+                                className="px-2 py-0.5 rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-300 font-mono hover:bg-amber-500/20 cursor-pointer"
+                              >
+                                node: {f.split('/').slice(-2).join('/')}
+                              </button>
+                            ))}
+                            {(programExpediente.layers?.dotnet || []).map((f) => (
+                              <button
+                                key={`net-${f}`}
+                                type="button"
+                                onClick={() => jumpToSourceFile('dotnet', f)}
+                                title={`Abrir ${f} (.NET)`}
+                                className="px-2 py-0.5 rounded-md border border-violet-500/30 bg-violet-500/10 text-violet-300 font-mono hover:bg-violet-500/20 cursor-pointer"
+                              >
+                                .net: {f.split('/').pop()}
+                              </button>
+                            ))}
+                            {totalFiles === 0 && (
+                              <span className="text-slate-500">Sin archivos relacionados detectados en este scope.</span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <div className="px-3 py-2 rounded-xl border border-slate-800 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono font-bold text-sky-300">{selectedProgram.moduleCode}</span>
@@ -658,6 +902,32 @@ export default function App() {
                     )}
                   </div>
 
+                  {runtimeError && (
+                    <div className="mb-3 rounded-xl border border-rose-500/40 bg-rose-950/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0 flex-1">
+                        <span className="font-semibold text-rose-300">Error detectado ({runtimeError.source} · {runtimeError.timestamp}): </span>
+                        <span className="text-rose-100 font-mono break-all">{runtimeError.message}</span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={handleDiagnoseRuntimeError}
+                          className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-medium cursor-pointer"
+                        >
+                          Diagnosticar con Jarvis
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRuntimeError(null)}
+                          title="Ocultar aviso"
+                          className="px-2 py-1 rounded-lg border border-rose-500/30 text-rose-200 hover:bg-rose-900/50 cursor-pointer"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {(() => {
                     const files = getFilesForScope(selectedProgram, activeScope);
                     const htmlPath =
@@ -670,6 +940,7 @@ export default function App() {
                       return (
                         <iframe
                           ref={iframeRef}
+                          onLoad={attachIframeErrorMonitor}
                           key={`${selectedProgram.slug}-${activeScope}-${iframeKey}`}
                           title={`Visor ${selectedProgram.moduleCode} (${activeScope})`}
                           src={`/forms/${htmlPath}?theme=${encodeURIComponent(converterTheme)}&t=${iframeKey}`}
@@ -788,6 +1059,7 @@ export default function App() {
                 <JarvisCopilot
                   currentModel={currentModel}
                   activeScope={activeScope}
+                  externalPrompt={diagnosePrompt}
                   onCollapse={() => setCopilotOpen(false)}
                   onOpenSettings={() => setSettingsOpen(true)}
                   onPatchesApplied={() => setIframeKey((k) => k + 1)}
@@ -860,16 +1132,66 @@ export default function App() {
 
         {activeTab === 'oraculo' && (
           <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-5">
-            <div className="space-y-2">
-              <h2 className="text-sm font-semibold">Consultar Oráculo RAG (acsel + schemas + Atlas /forms/)</h2>
-              <form onSubmit={handleOraculoQuery} className="flex gap-2">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">Consultar Oráculo RAG (acsel + schemas + Atlas /forms/)</h2>
+                {expertRoles.length > 0 && (
+                  <span className="text-[11px] text-slate-400">
+                    Perfil activo:{' '}
+                    <span className="text-sky-300 font-semibold">
+                      {expertRoles.find((r) => r.id === ragRoleId)?.name || 'Programador Senior'}
+                    </span>
+                  </span>
+                )}
+              </div>
+              {expertRoles.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 items-center">
+                  <span className="text-[11px] text-slate-400 mr-1">Perfil:</span>
+                  {expertRoles.map((r) => {
+                    const active = ragRoleId === r.id;
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        title={r.description}
+                        onClick={() => setRagRoleId(r.id)}
+                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                          active
+                            ? 'border-sky-500/60 bg-sky-500/20 text-sky-200'
+                            : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {r.short}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <form onSubmit={handleOraculoQuery} className="flex flex-wrap gap-2">
                 <input
                   type="text"
                   value={ragQuery}
                   onChange={(e) => setRagQuery(e.target.value)}
                   placeholder="Ej: ¿Qué campos tienen las colecciones de pólizas o clientes en acsel?"
-                  className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                  className="flex-1 min-w-[240px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
                 />
+                <select
+                  value={ragSkillOverride}
+                  onChange={(e) => setRagSkillOverride(e.target.value)}
+                  title="Elegir skill específico o detección automática por tecnología"
+                  className="max-w-[220px] rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-violet-300"
+                >
+                  <option value="auto">Skill: Auto (tecnología)</option>
+                  {groupSkillsByTech(ragSkillOptions.builtIn, ragSkillOptions.custom).map((grp) => (
+                    <optgroup key={grp.tech} label={grp.label}>
+                      {grp.items.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
                 <button
                   type="submit"
                   disabled={ragLoading}
@@ -878,10 +1200,44 @@ export default function App() {
                   {ragLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
                   Consultar
                 </button>
+                {ragQuery.trim() && (
+                  <button
+                    type="button"
+                    disabled={ragLoading}
+                    onClick={() => runOraculoWithSkills(ragSkillOverride)}
+                    title="Reaplicar los skills seleccionados sobre esta consulta"
+                    className="px-3 py-2 rounded-xl border border-fuchsia-500/40 bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${ragLoading ? 'animate-spin' : ''}`} />
+                    Reaplicar Skills
+                  </button>
+                )}
               </form>
               {ragAnswer && (
-                <div className="p-4 rounded-xl border border-slate-800 bg-slate-950/70 text-xs whitespace-pre-wrap text-slate-200 leading-relaxed">
-                  {ragAnswer}
+                <div className="p-4 rounded-xl border border-slate-800 bg-slate-950/70 text-xs space-y-2.5">
+                  {(ragActiveRole || ragSkillsUsed.length > 0) && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {ragActiveRole && (
+                        <span className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[10px] font-semibold">
+                          Perfil: {ragActiveRole.name}
+                        </span>
+                      )}
+                      {ragSkillsUsed.length > 0 && (
+                        <>
+                          <span className="text-[10px] text-slate-400 font-semibold ml-1">Skills aplicados:</span>
+                          {ragSkillsUsed.map((sk) => (
+                            <span
+                              key={sk.id}
+                              className="px-2 py-0.5 rounded bg-fuchsia-500/15 border border-fuchsia-500/30 text-fuchsia-300 text-[10px] font-medium"
+                            >
+                              {sk.name} ({sk.tech})
+                            </span>
+                          ))}
+                        </>
+                      )}
+                    </div>
+                  )}
+                  <div className="whitespace-pre-wrap text-slate-200 leading-relaxed">{ragAnswer}</div>
                 </div>
               )}
             </div>
@@ -902,6 +1258,8 @@ export default function App() {
             </div>
           </section>
         )}
+
+        {activeTab === 'skills' && <SkillsPlaybook onApplySkill={handleApplySkillInJarvis} />}
 
         {activeTab === 'publisher' && (
           <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-3">

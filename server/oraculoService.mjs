@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { walkSourceFiles, findRelevantSourceSnippets } from './sourcesService.mjs';
+import { selectSkillsForContext } from './skillsService.mjs';
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
@@ -157,8 +158,11 @@ export async function getOraculoContext({
     if (!usedReadableSrc && formsDir) {
       context.editableSourceTarget = 'forms';
       const viewRel = `${prefix}${slug}_view.js`;
+      const pubHtmlRel = `${prefix}${slug}.html`;
+      let hasCompiledView = false;
       try {
         const viewRaw = await fs.readFile(path.join(formsDir, viewRel), 'utf8');
+        hasCompiledView = true;
         const chunks = [viewRaw.slice(0, 3500)];
         const lastDataTab = viewRaw.lastIndexOf('"data-tab"');
         const irAPestanaIdx = viewRaw.indexOf('Ir a Pestaña');
@@ -174,7 +178,30 @@ export async function getOraculoContext({
         }
         context.formaActivaSnippets[viewRel] = chunks.join('\n\n/* --- FRAGMENTO_SIGUIENTE (NO COPIAR ESTA LINEA) --- */\n\n');
       } catch {
-        // ignore if not present
+        hasCompiledView = false;
+      }
+
+      // Módulos Forte 4GL (forte_*) o HTML autocontenidos sin _view.js
+      if (!hasCompiledView) {
+        try {
+          const pubHtmlRaw = await fs.readFile(path.join(formsDir, pubHtmlRel), 'utf8');
+          context.editableSourceFile = pubHtmlRel;
+          context.formaActivaSnippets[`[forms] ${pubHtmlRel}`] = pubHtmlRaw.slice(0, 24000);
+        } catch {
+          // ignore if not present
+        }
+      }
+
+      // Si es un módulo Forte (forte_*) o Reporte RDF (rpt_*), cargar su AST si existe
+      if (slug.startsWith('forte_') || slug.startsWith('rpt_')) {
+        const treeFile = slug.startsWith('forte_') ? 'forte_tree.json' : 'rdf_tree.json';
+        const astPath = path.resolve(formsDir, '..', '..', '..', 'analyzer', 'extracted', slug, treeFile);
+        try {
+          const rawAst = await fs.readFile(astPath, 'utf8');
+          context.forteAst = JSON.parse(rawAst);
+        } catch {
+          // ignore if not present
+        }
       }
     }
   }
@@ -255,6 +282,8 @@ export async function runOraculoQuery({
   query,
   history = [],
   collectionHint = '',
+  skillOverride = 'auto',
+  roleId = 'senior_dev',
 }) {
   const ctx = await getOraculoContext({
     getAcselDb,
@@ -269,7 +298,7 @@ export async function runOraculoQuery({
   });
 
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
-  const model = process.env.ATLAS_GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.ATLAS_GEMINI_MODEL || 'gemini-3.8-flash';
 
   if (!apiKey) {
     return {
@@ -284,9 +313,27 @@ export async function runOraculoQuery({
     .map((m) => `${m.role === 'user' ? 'Consultor' : 'Oráculo'}: ${m.text}`)
     .join('\n');
 
-  const prompt = `Eres Oráculo RAG de OMNIA Developer Studio (Forms en BD developer + Persistencia acsel + Backends Node.js y .NET + Atlas Runtime).
+  const { detectedTech, activeRole, activeSkills } = await selectSkillsForContext({
+    currentModel: collectionHint ? { coleccion: collectionHint } : null,
+    ragContext: ctx,
+    userPrompt: query,
+    skillOverride,
+    roleId,
+  });
+
+  const roleBlock = activeRole
+    ? `\n\n[PERFIL ACTIVO: ${activeRole.name}]\n${activeRole.systemPersona}`
+    : '';
+
+  const skillsBlock = activeSkills.length
+    ? `\n\n[SKILLS ACTIVOS PARA ${detectedTech}]:\n${activeSkills
+        .map((s) => `- ${s.name} (${s.id}): ${s.instructions}`)
+        .join('\n')}`
+    : '';
+
+  const prompt = `Eres Oráculo RAG de OMNIA Developer Studio (Forms en BD developer + Persistencia acsel + Backends Node.js y .NET + Atlas Runtime).${roleBlock}
 Responde en español, con precisión técnica y usando exclusivamente este contexto real del sistema:
-${JSON.stringify(ctx, null, 2)}
+${JSON.stringify(ctx, null, 2)}${skillsBlock}
 
 Historial reciente:
 ${historyText || '(sin historial)'}
@@ -295,14 +342,27 @@ Consulta:
 ${query}`;
 
   const url = `${API_BASE}${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.25, maxOutputTokens: 2048 },
-    }),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 300_000);
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.25, maxOutputTokens: 8192 },
+      }),
+    });
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('Tiempo de espera agotado (300s) esperando respuesta de Oráculo RAG.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (!res.ok) {
     const errBody = await res.text();
@@ -317,6 +377,9 @@ ${query}`;
   return {
     answer,
     model,
+    detectedTech,
+    activeRole: activeRole ? { id: activeRole.id, name: activeRole.name, short: activeRole.short } : null,
+    skillsUsed: activeSkills.map(({ id, name, tech }) => ({ id, name, tech })),
     contextSummary: {
       coleccionesAcsel: ctx.coleccionesAcsel.length,
       modelosDeveloper: ctx.modelosDeveloper.length,

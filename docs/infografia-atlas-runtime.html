@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Infografía — Atlas Runtime (OMNIA Ecosystem)</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --card: #0f172a;
+      --card-2: #111c33;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --violet: #a78bfa;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #0c1938 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 32px 20px 64px;
+    }
+    .container { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, rgba(56,189,248,0.14), rgba(167,139,250,0.08) 55%, rgba(52,211,153,0.08));
+      border: 1px solid rgba(56,189,248,0.3);
+      border-radius: 24px;
+      padding: 36px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.35);
+      color: var(--sky); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 12px; }
+    h1 span { color: var(--sky); }
+    .hero p { color: #cbd5e1; font-size: 15px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .kpi {
+      background: rgba(2,6,23,0.65); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px;
+    }
+    .kpi .val { font-size: 26px; font-weight: 800; color: var(--sky); }
+    .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Section */
+    .section {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 22px; padding: 28px;
+    }
+    .section-title {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px; gap: 12px; flex-wrap: wrap;
+    }
+    .section-title h2 { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .section-title .sub { font-size: 12px; color: var(--muted); font-family: ui-monospace, monospace; }
+
+    /* Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+    .card {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px;
+    }
+    .card h3 { font-size: 14px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .card p, .card li { font-size: 13px; color: #cbd5e1; }
+    .card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 600; font-family: ui-monospace, monospace;
+      background: rgba(56,189,248,0.14); color: var(--sky); border: 1px solid rgba(56,189,248,0.3);
+    }
+    .tag.green { background: rgba(52,211,153,0.14); color: var(--emerald); border-color: rgba(52,211,153,0.3); }
+    .tag.amber { background: rgba(251,191,36,0.14); color: var(--amber); border-color: rgba(251,191,36,0.3); }
+    .tag.violet { background: rgba(167,139,250,0.14); color: var(--violet); border-color: rgba(167,139,250,0.3); }
+
+    /* Bar chart */
+    .bar-row { display: grid; grid-template-columns: 160px 1fr 48px; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 12px; }
+    .bar-track { height: 12px; background: #020617; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    /* Q&A */
+    .qa { border-left: 3px solid var(--sky); padding-left: 14px; margin-bottom: 14px; }
+    .qa strong { display: block; font-size: 13px; color: #fff; margin-bottom: 4px; }
+    .qa span { font-size: 13px; color: #cbd5e1; }
+
+    .svg-wrap { width: 100%; overflow-x: auto; }
+    svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    @media (max-width: 900px) {
+      .hero, .grid-3, .grid-2, .grid-4 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body { background: #020617; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <div class="badge">OMNIA ECOSYSTEM · Arquitectura de Producción</div>
+        <h1>¿Qué es y cómo funciona <span>Atlas Runtime</span>?</h1>
+        <p>
+          Es el <strong>Portal Web Empresarial de Producción</strong> que ejecuta los formularios Oracle Forms (<code>.fmb</code>)
+          modernizados a React, orquesta procesos BPM, analítica (Cubos/Dashboards), asistencia con IA y
+          <strong>gobernanza multi-país</strong> sobre un doble backend <strong>Node.js + .NET 8</strong>.
+        </p>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="val">7 Países</div>
+          <div class="lbl">GT, SV, HN, NI, CR, PA, MX</div>
+        </div>
+        <div class="kpi">
+          <div class="val" style="color:var(--emerald)">2 Backends</div>
+          <div class="lbl">Node.js BFF (/api) + .NET 8 (/api-dotnet)</div>
+        </div>
+        <div class="kpi">
+          <div class="val" style="color:var(--amber)">13 Módulos</div>
+          <div class="lbl">Certificados y versionados (vX.Y)</div>
+        </div>
+        <div class="kpi">
+          <div class="val" style="color:var(--violet)">13 Temas</div>
+          <div class="lbl">6 base + 7 skins inyectados en vivo</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DIAGRAMA DE ARQUITECTURA -->
+    <section class="section">
+      <div class="section-title">
+        <h2>1. Arquitectura General y Flujo de Ejecución</h2>
+        <span class="sub">FMBConverter → Developer Studio → Atlas Runtime</span>
+      </div>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 1080 310" width="100%" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+            </marker>
+            <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+            </marker>
+            <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+            </marker>
+          </defs>
+
+          <!-- Box 1: Usuario / Navegador -->
+          <rect x="18" y="85" width="180" height="135" rx="16" fill="#0b1326" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="108" y="118" fill="#38bdf8" font-size="13" font-weight="700" text-anchor="middle">USUARIO / NAVEGADOR</text>
+          <text x="108" y="142" fill="#e2e8f0" font-size="12" text-anchor="middle">Login + País (GT, SV...)</text>
+          <text x="108" y="162" fill="#94a3b8" font-size="11" text-anchor="middle">Tema Visual en Vivo</text>
+          <text x="108" y="182" fill="#94a3b8" font-size="11" text-anchor="middle">Roles &amp; Menús Dinámicos</text>
+          <text x="108" y="202" fill="#94a3b8" font-size="11" text-anchor="middle">Asistente IA (Skills)</text>
+
+          <!-- Arrow 1 -> 2 -->
+          <line x1="198" y1="152" x2="256" y2="152" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Box 2: Atlas Runtime Portal -->
+          <rect x="260" y="36" width="250" height="236" rx="18" fill="#101b35" stroke="#38bdf8" stroke-width="2"/>
+          <text x="385" y="66" fill="#ffffff" font-size="15" font-weight="800" text-anchor="middle">ATLAS RUNTIME</text>
+          <text x="385" y="85" fill="#38bdf8" font-size="11" font-family="monospace" text-anchor="middle">React 19 + Vite + Node prodServer</text>
+
+          <rect x="280" y="102" width="210" height="44" rx="10" fill="#020617" stroke="#1e293b"/>
+          <text x="385" y="122" fill="#e2e8f0" font-size="12" font-weight="600" text-anchor="middle">ConvertedFormFrame (iframe)</text>
+          <text x="385" y="138" fill="#94a3b8" font-size="10" text-anchor="middle">.html + _view.js + _logic.js + fmb_runtime.js</text>
+
+          <rect x="280" y="156" width="210" height="44" rx="10" fill="#020617" stroke="#1e293b"/>
+          <text x="385" y="176" fill="#e2e8f0" font-size="12" font-weight="600" text-anchor="middle">PortalShell + Procesos + BI</text>
+          <text x="385" y="192" fill="#94a3b8" font-size="10" text-anchor="middle">Cubos · Dashboards · Bandeja · Auditoría</text>
+
+          <rect x="280" y="210" width="210" height="44" rx="10" fill="#020617" stroke="#1e293b"/>
+          <text x="385" y="230" fill="#fbbf24" font-size="12" font-weight="600" text-anchor="middle">postMessage Theme Engine</text>
+          <text x="385" y="246" fill="#94a3b8" font-size="10" text-anchor="middle">Legado · macOS · Bento · iPhone Glass</text>
+
+          <!-- Arrows 2 -> 3 (Node & .NET & Governance) -->
+          <line x1="510" y1="90" x2="585" y2="70" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+          <line x1="510" y1="154" x2="585" y2="154" stroke="#a78bfa" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="510" y1="220" x2="585" y2="240" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+
+          <!-- Box 3A: Node BFF -->
+          <rect x="590" y="26" width="215" height="80" rx="14" fill="#0c1c28" stroke="#34d399" stroke-width="1.5"/>
+          <text x="697" y="52" fill="#34d399" font-size="13" font-weight="700" text-anchor="middle">BFF Node.js (/api)</text>
+          <text x="697" y="72" fill="#cbd5e1" font-size="11" text-anchor="middle">Whitelist · Triggers · Oráculo</text>
+          <text x="697" y="90" fill="#94a3b8" font-size="10" text-anchor="middle">fmbconverter/backend/server.js</text>
+
+          <!-- Box 3B: .NET 8 BFF -->
+          <rect x="590" y="116" width="215" height="80" rx="14" fill="#171430" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="697" y="142" fill="#a78bfa" font-size="13" font-weight="700" text-anchor="middle">BFF .NET 8 (/api-dotnet)</text>
+          <text x="697" y="162" fill="#cbd5e1" font-size="11" text-anchor="middle">Handlers tipados · C# API</text>
+          <text x="697" y="180" fill="#94a3b8" font-size="10" text-anchor="middle">FmbConverter.Api.dll</text>
+
+          <!-- Box 3C: Governance DB -->
+          <rect x="590" y="206" width="215" height="80" rx="14" fill="#211a0b" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="697" y="232" fill="#fbbf24" font-size="13" font-weight="700" text-anchor="middle">MongoDB atlas_governance</text>
+          <text x="697" y="252" fill="#cbd5e1" font-size="11" text-anchor="middle">Usuarios (scrypt) · Roles · Menús</text>
+          <text x="697" y="270" fill="#94a3b8" font-size="10" text-anchor="middle">Módulos · Países · Auditoría · Skills</text>
+
+          <!-- Arrows 3 -> 4 (Datos) -->
+          <line x1="805" y1="66" x2="868" y2="115" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+          <line x1="805" y1="156" x2="868" y2="156" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Box 4: Persistence -->
+          <rect x="872" y="75" width="190" height="160" rx="16" fill="#0b1326" stroke="#34d399" stroke-width="1.5"/>
+          <text x="967" y="108" fill="#34d399" font-size="13" font-weight="700" text-anchor="middle">DATOS DE NEGOCIO</text>
+          <text x="967" y="135" fill="#fff" font-size="12" font-weight="600" text-anchor="middle">Oracle / ACSEL</text>
+          <text x="967" y="153" fill="#94a3b8" font-size="10" text-anchor="middle">Lógica y tablas core de seguros</text>
+          <text x="967" y="182" fill="#fff" font-size="12" font-weight="600" text-anchor="middle">MongoDB (acsel)</text>
+          <text x="967" y="200" fill="#94a3b8" font-size="10" text-anchor="middle">Documentos, catálogos y caché</text>
+          <text x="967" y="220" fill="#38bdf8" font-size="10" text-anchor="middle">dbFactory multi-país</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- STACK TECNOLÓGICO -->
+    <section class="section">
+      <div class="section-title">
+        <h2>2. Stack Tecnológico de Atlas Runtime</h2>
+        <span class="sub">Verificado en package.json &amp; server/prodServer.mjs</span>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>⚡ Frontend Moderno</h3>
+          <p style="margin-bottom:10px">Interfaz rápida, modular y sin dependencias pesadas heredadas.</p>
+          <ul>
+            <li><span class="tag">React 19.1</span> + <span class="tag">React DOM 19</span></li>
+            <li><span class="tag">Vite 6.3</span> (empaquetado optimizado)</li>
+            <li><span class="tag">Tailwind CSS v4</span> + <span class="tag">Lucide Icons</span></li>
+            <li>Motor de temas en vivo por <code>postMessage</code> + CSS inyectado</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🛡️ Servidor &amp; Seguridad</h3>
+          <p style="margin-bottom:10px">Portal servido en Node.js ESM con gobernanza centralizada.</p>
+          <ul>
+            <li><span class="tag green">Node.js ESM</span> (<code>server/prodServer.mjs</code>)</li>
+            <li><span class="tag green">MongoDB Driver 7.9</span> (<code>atlas_governance</code>)</li>
+            <li>Contraseñas con hash <span class="tag green">scrypt</span> + tokens</li>
+            <li>Proxy BFF transparente hacia <code>/api</code> y <code>/api-dotnet</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🧩 Formularios Precompilados</h3>
+          <p style="margin-bottom:10px">Cada módulo convertido corre aislado y precompilado (sin Babel en el navegador).</p>
+          <ul>
+            <li>Tríada por módulo: <span class="tag amber">.html</span> + <span class="tag amber">_view.js</span> + <span class="tag amber">_logic.js</span></li>
+            <li>Resolución por país: <code>paises/gt/</code>, <code>global/</code> o raíz</li>
+            <li>Runtime Oracle Forms en web: <code>fmb_runtime.js</code></li>
+            <li>Versionado histórico en <code>/forms/versions/</code></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- GRÁFICAS DE DATOS & GOBERNANZA -->
+    <section class="section">
+      <div class="section-title">
+        <h2>3. Gobernanza y Capacidades en Producción</h2>
+        <span class="sub">Datos reales de atlas_governance en MongoDB</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>📊 Colecciones de Gobernanza (<code>atlas_governance</code>)</h3>
+          <p style="margin-bottom:14px; color:var(--muted)">Atlas separa la lógica de negocio de la configuración empresarial:</p>
+
+          <div class="bar-row">
+            <span>atlas_audit_logs</span>
+            <div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--sky)"></div></div>
+            <strong>163</strong>
+          </div>
+          <div class="bar-row">
+            <span>atlas_modules</span>
+            <div class="bar-track"><div class="bar-fill" style="width:45%; background:var(--emerald)"></div></div>
+            <strong>13</strong>
+          </div>
+          <div class="bar-row">
+            <span>atlas_countries</span>
+            <div class="bar-track"><div class="bar-fill" style="width:28%; background:var(--amber)"></div></div>
+            <strong>7</strong>
+          </div>
+          <div class="bar-row">
+            <span>atlas_users</span>
+            <div class="bar-track"><div class="bar-fill" style="width:28%; background:var(--violet)"></div></div>
+            <strong>7</strong>
+          </div>
+          <div class="bar-row">
+            <span>atlas_themes</span>
+            <div class="bar-track"><div class="bar-fill" style="width:24%; background:var(--rose)"></div></div>
+            <strong>6</strong>
+          </div>
+          <div class="bar-row">
+            <span>atlas_skills (IA)</span>
+            <div class="bar-track"><div class="bar-fill" style="width:24%; background:var(--sky)"></div></div>
+            <strong>6</strong>
+          </div>
+          <div class="bar-row">
+            <span>atlas_roles</span>
+            <div class="bar-track"><div class="bar-fill" style="width:18%; background:var(--emerald)"></div></div>
+            <strong>4</strong>
+          </div>
+          <div class="bar-row">
+            <span>atlas_menus</span>
+            <div class="bar-track"><div class="bar-fill" style="width:14%; background:var(--amber)"></div></div>
+            <strong>3</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧭 Módulos Integrados en el Portal</h3>
+          <div class="grid-2" style="gap:10px; margin-top:8px">
+            <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+              <strong style="font-size:12px; color:var(--sky)">CertifiedAppsInbox</strong>
+              <p style="font-size:11px; color:var(--muted)">Bandeja de apps certificadas por rol y país.</p>
+            </div>
+            <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+              <strong style="font-size:12px; color:var(--emerald)">Procesos BPM</strong>
+              <p style="font-size:11px; color:var(--muted)"><code>ProcesosPortal</code> y editor visual de flujos.</p>
+            </div>
+            <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+              <strong style="font-size:12px; color:var(--amber)">Cubos &amp; Dashboards</strong>
+              <p style="font-size:11px; color:var(--muted)"><code>CubosViewer</code> y analítica ejecutiva.</p>
+            </div>
+            <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+              <strong style="font-size:12px; color:var(--violet)">AssistantDrawer (IA)</strong>
+              <p style="font-size:11px; color:var(--muted)">Asistente guiado por <code>atlas_skills</code> y rol.</p>
+            </div>
+            <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+              <strong style="font-size:12px; color:var(--rose)">AuditViewer</strong>
+              <p style="font-size:11px; color:var(--muted)">Trazabilidad de eventos, usuarios y despachos.</p>
+            </div>
+            <div style="padding:10px; border:1px solid var(--border); border-radius:10px; background:#020617;">
+              <strong style="font-size:12px; color:var(--sky)">Mantenimientos</strong>
+              <p style="font-size:11px; color:var(--muted)">Usuarios, Roles, Menús, Políticas y Clientes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS Y ORÁCULO CON RAG -->
+    <section class="section">
+      <div class="section-title">
+        <h2>4. Skills Empresariales e Inteligencia Artificial (Oráculo con RAG)</h2>
+        <span class="sub">atlas_skills + oraculoService + Gemini API</span>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <h3>🎯 ¿Qué son los Skills (<code>atlas_skills</code>)?</h3>
+          <p style="margin-bottom:10px;">
+            Son <strong>habilidades operativas configurables</strong> almacenadas en <code>atlas_governance.atlas_skills</code>
+            que enseñan al asistente de Atlas (<code>AssistantDrawer</code>) a resolver tareas de negocio sin modificar código fuente.
+          </p>
+          <ul>
+            <li><strong>Disparadores (<code>frases</code>):</strong> Reconoce intenciones en lenguaje natural del operador.</li>
+            <li><strong>Control por Rol y País:</strong> Cada skill define <code>rolesPermitidos</code>, <code>pais</code> y <code>ambito</code>; un operador solo ve y ejecuta lo autorizado.</li>
+            <li><strong>Acción e Instrucciones:</strong> Combina <code>instrucciones</code> para la IA con <code>accionInterna</code> hacia el portal o BFF.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>🔮 ¿Qué es el Oráculo con RAG?</h3>
+          <p style="margin-bottom:10px;">
+            <strong>RAG (Retrieval-Augmented Generation)</strong> evita que la IA invente datos. Antes de responder, el
+            <strong>Oráculo</strong> recupera contexto real y actualizado del ecosistema:
+          </p>
+          <ul>
+            <li><strong>Persistencia en vivo:</strong> Lee colecciones y muestras reales de MongoDB (<code>acsel</code> / <code>developer</code>).</li>
+            <li><strong>Código y Endpoints reales:</strong> Inspecciona los BFFs en <strong>Node.js</strong> y <strong>.NET 8</strong> y formularios en <code>/forms/</code>.</li>
+            <li><strong>Gobernanza activa:</strong> Cruza módulos, catálogos y permisos de <code>atlas_governance</code>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="background:#070d1d;">
+        <h3 style="color:var(--emerald); margin-bottom:10px;">⚡ Flujo: De la consulta del usuario a la respuesta verificada</h3>
+        <div class="grid-3" style="gap:12px;">
+          <div style="padding:12px; border:1px solid var(--border); border-radius:12px; background:#020617;">
+            <span class="tag">1. INTENCIÓN + SKILL</span>
+            <p style="margin-top:6px; font-size:12px;">El usuario pregunta en lenguaje natural. Atlas valida su sesión, país y <code>rolesPermitidos</code> y selecciona el <strong>Skill</strong> aplicable.</p>
+          </div>
+          <div style="padding:12px; border:1px solid var(--border); border-radius:12px; background:#020617;">
+            <span class="tag green">2. RECUPERACIÓN (ORÁCULO RAG)</span>
+            <p style="margin-top:6px; font-size:12px;">El Oráculo consulta muestras reales de <code>acsel</code>, esquemas y métodos en Node.js / .NET 8 para armar un contexto exacto.</p>
+          </div>
+          <div style="padding:12px; border:1px solid var(--border); border-radius:12px; background:#020617;">
+            <span class="tag violet">3. RESPUESTA AUDITADA</span>
+            <p style="margin-top:6px; font-size:12px;">La IA responde o propone acciones basadas únicamente en datos reales del negocio, dejando traza en <code>atlas_audit_logs</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BFF (BACKEND FOR FRONTEND) -->
+    <section class="section">
+      <div class="section-title">
+        <h2>5. ¿Qué es el BFF (Backend For Frontend) y por qué Atlas usa Dos?</h2>
+        <span class="sub">Node.js (/api) + .NET 8 (/api-dotnet)</span>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <h3>🔌 Qué es un BFF</h3>
+          <p style="margin-bottom:10px;">
+            Es una <strong>capa intermedia diseñada específicamente para las necesidades de la interfaz web</strong>.
+            En lugar de que el navegador hable directo con Oracle, MongoDB o múltiples microservicios, el frontend habla únicamente con su BFF.
+          </p>
+          <ul>
+            <li><strong>Seguridad primero:</strong> El navegador nunca tiene credenciales de BD; el BFF valida el token, la <code>Whitelist</code> y descifra payloads (ECDH + AES-GCM).</li>
+            <li><strong>Adaptación Forms → Web:</strong> Traduce bloques y triggers de Oracle Forms (<code>POST-QUERY</code>, <code>WHEN-BUTTON-PRESSED</code>) a respuestas JSON limpias para React.</li>
+            <li><strong>Enrutamiento Multi-País (<code>dbFactory</code>):</strong> Conecta cada petición con la base de datos del país activo (GT, SV, etc.).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>⚖️ Doble BFF en Atlas: Node.js + .NET 8</h3>
+          <p style="margin-bottom:10px;">
+            Cada módulo en <code>atlas_governance.atlas_modules</code> define su propiedad <code>backendPreferido</code>, permitiendo elegir el mejor motor sin cambiar el portal:
+          </p>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="padding:10px 12px; border:1px solid rgba(52,211,153,0.35); border-radius:10px; background:#071718;">
+              <strong style="color:var(--emerald); font-size:12px;">BFF Node.js (<code>/api</code>)</strong>
+              <p style="font-size:12px; color:#cbd5e1; margin-top:2px;">Ideal para agilidad, Oráculo RAG, integración con IA (Gemini), lógica dinámica y despliegue rápido.</p>
+            </div>
+            <div style="padding:10px 12px; border:1px solid rgba(167,139,250,0.35); border-radius:10px; background:#120f24;">
+              <strong style="color:var(--violet); font-size:12px;">BFF .NET 8 (<code>/api-dotnet</code>)</strong>
+              <p style="font-size:12px; color:#cbd5e1; margin-top:2px;">Ideal para operaciones empresariales tipadas en C#, alto rendimiento y estándares corporativos Microsoft.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="border-color: rgba(52,211,153,0.35); background:#07131a;">
+        <h3 style="color:var(--emerald); margin-bottom:8px;">🚪 API de Fachada (Dispatcher Único <code>POST /api</code>): ¿Por qué no tenemos cientos de endpoints?</h3>
+        <p style="margin-bottom:10px;">
+          En lugar de crear y mantener cientos de rutas REST individuales (<code>/api/polizas/guardar</code>, <code>/api/consorci/b01</code>, etc.),
+          Atlas implementa el patrón <strong>API de Fachada (Canonical BFF)</strong> con un único punto de entrada: <code>POST /api</code> (y <code>GET /api/handshake</code> para llaves).
+        </p>
+        <div class="grid-3" style="gap:12px;">
+          <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#020617; font-size:12px;">
+            <strong style="color:var(--sky); display:block; margin-bottom:3px;">1. Superficie de Ataque Mínima</strong>
+            <span style="color:#cbd5e1;">Solo se expone un endpoint de despacho. Cifrado (ECDH + AES-GCM), autenticación y auditoría se aplican en un único punto obligatorio.</span>
+          </div>
+          <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#020617; font-size:12px;">
+            <strong style="color:var(--emerald); display:block; margin-bottom:3px;">2. Whitelist en O(1)</strong>
+            <span style="color:#cbd5e1;">El Dispatcher valida en memoria si la operación solicitada está autorizada en la <code>Whitelist</code> antes de ejecutar el handler (<code>IBffModuleHandler</code> / Node.js).</span>
+          </div>
+          <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#020617; font-size:12px;">
+            <strong style="color:var(--amber); display:block; margin-bottom:3px;">3. Cero Cambios en Gateways</strong>
+            <span style="color:#cbd5e1;">Al agregar un programa o método nuevo, no hay que abrir nuevas rutas en Nginx, firewalls ni API Gateways corporativos.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREGUNTAS CLAVE PARA TU PRESENTACIÓN -->
+    <section class="section">
+      <div class="section-title">
+        <h2>6. Respuestas Rápidas por si te Preguntan en la Presentación</h2>
+        <span class="sub">Guía ejecutiva</span>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="qa">
+            <strong>¿Por qué usar Node.js y .NET 8 al mismo tiempo?</strong>
+            <span>Cada módulo en <code>atlas_modules</code> define su <code>backendPreferido</code>. Así se aprovecha la agilidad de Node.js para prototipos/IA y el tipado/rendimiento de .NET 8 para operaciones empresariales críticas, sin cambiar el frontend.</span>
+          </div>
+          <div class="qa">
+            <strong>¿Cómo soporta varios países sin duplicar todo el sistema?</strong>
+            <span>Con resolución territorial por capas: busca primero la variante del país (ej. <code>paises/gt/</code>) y, si no existe, usa la versión <code>global/</code>. Los menús, roles y conexiones de BD también se filtran por país.</span>
+          </div>
+        </div>
+        <div>
+          <div class="qa">
+            <strong>¿Cómo se evita que un cambio en desarrollo dañe producción?</strong>
+            <span><code>fmbconverter</code> y <code>OMNIA Developer Studio</code> trabajan sobre fuentes legibles, compilan y generan versiones certificadas (<code>v1.0</code>, <code>v1.1</code>...). <strong>Atlas Runtime</strong> solo ejecuta formularios publicados y aprobados.</span>
+          </div>
+          <div class="qa">
+            <strong>¿Cómo cambia de tema visual sin recargar ni perder datos?</strong>
+            <span><code>ConvertedFormFrame</code> envía eventos <code>postMessage (FMB_CHANGE_THEME)</code> al formulario en ejecución e inyecta estilos CSS dinámicos, permitiendo pasar de estilo Oracle Forms Legado a macOS, Bento o iPhone Glass en tiempo real.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESUMEN DE TECNOLOGÍA Y PARA QUÉ SIRVE -->
+    <section class="section">
+      <div class="section-title">
+        <h2>7. Resumen de Tecnología Utilizada y para qué Sirve</h2>
+        <span class="sub">Mapa rápido para audiencia técnica y ejecutiva</span>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>🎨 Capa Visual (Frontend)</h3>
+          <ul>
+            <li><strong>React 19.1:</strong> Construye la interfaz interactiva y cada formulario convertido en componentes rápidos.</li>
+            <li><strong>Vite 6.3:</strong> Empaqueta y optimiza el portal para que cargue en milisegundos en producción.</li>
+            <li><strong>Tailwind CSS v4:</strong> Aplica estilos y permite cambiar entre temas (Legado, macOS, Bento, iPhone Glass) sin duplicar código.</li>
+            <li><strong>postMessage API:</strong> Comunica el portal padre con el formulario (<code>iframe</code>) para cambiar de tema o navegar en vivo.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>⚙️ Capa de Servicios (Backends BFF)</h3>
+          <ul>
+            <li><strong>Node.js (ESM):</strong> Sirve el portal (<code>prodServer.mjs</code>), ejecuta reglas dinámicas, Oráculo RAG y conexión con Gemini IA.</li>
+            <li><strong>.NET 8 (C#):</strong> Provee un segundo backend tipado y de alto rendimiento (<code>FmbConverter.Api.dll</code>) seleccionable por módulo.</li>
+            <li><strong>PM2:</strong> Mantiene los servicios encendidos 24/7 en el servidor Ubuntu y los reinicia automáticamente si fallan.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🗄️ Datos, Seguridad y Encriptación</h3>
+          <ul>
+            <li><strong>Oracle / ACSEL &amp; MongoDB:</strong> Datos core de seguros y gobernanza (<code>atlas_governance</code>).</li>
+            <li><strong>ECDH P-256 (Handshake):</strong> Intercambio de llaves efímeras rotadas cada 12h (<code>kid</code> / <code>spk</code>) en <code>CryptoService</code> (Node.js y .NET 8).</li>
+            <li><strong>Cifrado de Payloads (AES-GCM):</strong> Cifra los datos enviados entre navegador y BFF para proteger información sensible en tránsito.</li>
+            <li><strong>Hash <code>scrypt</code> + JWT/HMAC:</strong> Contraseñas protegidas con <em>salt</em> único y sesiones firmadas.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px; border-color: rgba(56,189,248,0.35);">
+        <h3 style="color:var(--sky); margin-bottom:14px;">🛡️ Qué contestar según lo que te pregunten en la aseguradora (Encriptación)</h3>
+        <div class="grid-2" style="gap:16px;">
+          <div>
+            <div class="qa">
+              <strong>Si preguntan: "¿Por qué usaron ECDH P-256 y no RSA?"</strong>
+              <span>"Por rendimiento y Forward Secrecy. P-256 ofrece la misma seguridad que RSA-3072 con una fracción del tamaño de llave y consumo de CPU, lo que evita latencia en el BFF. Además, al rotar llaves efímeras cada 12 horas garantizamos que, incluso si una llave llegara a comprometerse, el tráfico histórico de las pólizas sigue siendo indescifrable."</span>
+            </div>
+            <div class="qa">
+              <strong>Si preguntan: "¿Cómo protegen las contraseñas en base de datos?"</strong>
+              <span>"No las ciframos, las derivamos con hashes unidireccionales lentos y con salt único por usuario (scrypt / PBKDF2). Al exigir memoria y tiempo de cómputo, hacemos inviables los ataques de fuerza bruta por GPU incluso ante una filtración de base de datos, cumpliendo con estándares como NIST y PCI-DSS."</span>
+            </div>
+          </div>
+          <div>
+            <div class="qa">
+              <strong>Si preguntan: "¿Están preparados para la era post-cuántica (PQC)?"</strong>
+              <span>"En el cifrado simétrico de los datos (AES-256-GCM) y en el hashing de contraseñas ya somos resistentes a ataques cuánticos. El único punto a evolucionar es el acuerdo de llaves (ECDH P-256). Como nuestra arquitectura desacopla la negociación de llaves en el BFF, la transición hacia un esquema híbrido (ECDH + ML-KEM-768) es directa y no requiere rediseñar la aplicación."</span>
+            </div>
+            <div class="qa">
+              <strong>Si preguntan: "¿Por qué cifrar payloads en el BFF si ya existe HTTPS (TLS)?"</strong>
+              <span>"Por defensa en profundidad (Zero Trust). En entornos corporativos y multinacionales suele haber proxies de inspección, balanceadores o API Gateways donde termina el túnel TLS; cifrar el payload de extremo a extremo hasta el BFF garantiza que datos sensibles del asegurado nunca viajen ni queden logueados en claro en nodos intermedios."</span>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+          <div style="font-size:12px; font-weight:700; color:var(--emerald); margin-bottom:8px; text-transform:uppercase; letter-spacing:.04em;">
+            3 palabras clave para cerrar con autoridad
+          </div>
+          <div class="grid-3" style="gap:12px;">
+            <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#020617; font-size:12px;">
+              <strong style="color:var(--sky); display:block; margin-bottom:3px;">AEAD (Authenticated Encryption with Associated Data)</strong>
+              <span style="color:#cbd5e1;">Gracias a AES-GCM, no solo ocultas el dato, sino que detectas al instante si alguien alteró un solo bit del JSON en tránsito.</span>
+            </div>
+            <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#020617; font-size:12px;">
+              <strong style="color:var(--amber); display:block; margin-bottom:3px;">PFS (Perfect Forward Secrecy)</strong>
+              <span style="color:#cbd5e1;">La rotación cada 12h aísla el impacto temporal de cualquier incidente.</span>
+            </div>
+            <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#020617; font-size:12px;">
+              <strong style="color:var(--violet); display:block; margin-bottom:3px;">Crypto-agility (Agilidad criptográfica)</strong>
+              <span style="color:#cbd5e1;">El argumento maestro frente a auditores; demuestra que tu BFF está diseñado para cambiar de P-256 a ML-KEM sin reescribir la lógica de negocio.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VOCABULARIO Y EXTENSIONES DE ARCHIVOS -->
+    <section class="section">
+      <div class="section-title">
+        <h2>8. Vocabulario Técnico y Extensiones de Archivos</h2>
+        <span class="sub">Glosario clave del ecosistema OMNIA</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>📁 Extensiones de Archivos</h3>
+          <ul>
+            <li><span class="tag amber">.fmb</span> Archivo binario original de Oracle Forms (fuente legado).</li>
+            <li><span class="tag amber">.xml</span> Representación estructurada del <code>.fmb</code> extraída para análisis.</li>
+            <li><span class="tag">.html</span> Contenedor web de la forma (legible en <code>src/forms/</code> o liviano en <code>public/forms/</code>).</li>
+            <li><span class="tag">.jsx</span> JavaScript con sintaxis visual React legible para programadores antes de compilar.</li>
+            <li><span class="tag green">_view.js</span> Vista JSX ya precompilada y minificada para máxima velocidad en Atlas.</li>
+            <li><span class="tag green">_logic.js</span> Reglas de negocio, eventos y llamadas a API de cada formulario.</li>
+            <li><span class="tag green">.js / .mjs</span> Código JavaScript / Módulos ECMAScript modernos usados en Node.js y Vite.</li>
+            <li><span class="tag violet">.cs / .dll</span> Código fuente C# y librería compilada del backend en .NET 8.</li>
+            <li><span class="tag">.json</span> Formato ligero de datos, esquemas, menús, versiones y configuraciones.</li>
+            <li><span class="tag">.env / .pem</span> Variables de entorno (claves/BD) y llaves privadas de acceso SSH a Ubuntu.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>📘 Conceptos Clave</h3>
+          <ul>
+            <li><strong>BFF (Backend For Frontend):</strong> Capa intermedia (Node.js o .NET 8) que adapta y protege las consultas entre la pantalla y la BD.</li>
+            <li><strong>Gobernanza (<code>atlas_governance</code>):</strong> Control centralizado de usuarios, roles, países, menús, temas y auditoría.</li>
+            <li><strong>Scope / Territorio:</strong> Alcance de un formulario: <code>global</code> (base común) o por país (ej. <code>paises/gt</code>).</li>
+            <li><strong>Tríada de Atlas:</strong> Los 3 archivos que forman una versión publicada (<code>.html</code>, <code>_view.js</code> y <code>_logic.js</code>).</li>
+            <li><strong>Versionado (<code>vX.Y</code>):</strong> Historial inmutable en <code>/forms/versions/</code> que permite auditar o volver a una versión previa.</li>
+            <li><strong>Oráculo RAG:</strong> Motor que consulta en vivo la BD, colecciones y código fuente para que la IA no adivine.</li>
+            <li><strong>Precompilación:</strong> Proceso que convierte JSX legible en JavaScript listo para el navegador sin requerir Babel en vivo.</li>
+            <li><strong>Whitelist:</strong> Lista autorizada de operaciones/métodos que un formulario tiene permiso de ejecutar en el backend.</li>
+            <li><strong>ECDH P-256 + AES-GCM:</strong> Cifrado de extremo a extremo de payloads: el cliente y el BFF acuerdan una llave efímera (rotada cada 12h) mediante Diffie-Hellman en curva elíptica para cifrar las peticiones.</li>
+            <li><strong>scrypt / PBKDF2:</strong> Algoritmos criptográficos lentos y con <em>salt</em> para guardar contraseñas sin poder revertirlas a texto plano.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</body>
+</html>
