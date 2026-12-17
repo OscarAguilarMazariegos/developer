@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bot, Database, Send, Sparkles, Trash2, CheckCircle2, Loader2, PanelRightClose, Settings, Undo2, RefreshCw, History, Eye, Mic, MicOff, Volume2, VolumeX, Paperclip } from 'lucide-react';
 import { groupSkillsByTech } from '../skillsTech.js';
-import { readFilesAsAttachments, speakText, stopSpeaking, startVoiceDictation } from '../mediaVoiceUtils.js';
+import { readFilesAsAttachments, speakText, stopSpeaking, startVoiceDictation, formatResponseToHtml } from '../mediaVoiceUtils.js';
 
 async function parseJsonSafe(res) {
   const raw = await res.text();
@@ -598,11 +598,18 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
                 </span>
               )}
             </div>
-            <div className="whitespace-pre-wrap text-slate-200 leading-relaxed">
-              {(m.plan || m.schema)
-                ? m.text.replace(/```json[\s\S]*?```/gi, '').trim()
-                : m.text}
-            </div>
+            {m.role === 'assistant' ? (
+              <div
+                className="text-slate-200 leading-relaxed space-y-1"
+                dangerouslySetInnerHTML={{
+                  __html: formatResponseToHtml(
+                    (m.plan || m.schema) ? m.text.replace(/```json[\s\S]*?```/gi, '').trim() : m.text
+                  ),
+                }}
+              />
+            ) : (
+              <div className="whitespace-pre-wrap text-slate-200 leading-relaxed">{m.text}</div>
+            )}
             {m.attachmentNames?.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {m.attachmentNames.map((n, aIdx) => (

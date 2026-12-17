@@ -30,7 +30,7 @@ import LandingLogin from './components/LandingLogin.jsx';
 import SkillsPlaybook from './components/SkillsPlaybook.jsx';
 import { getSkinTheme } from './themeSkins.js';
 import { groupSkillsByTech } from './skillsTech.js';
-import { readFilesAsAttachments, speakText, stopSpeaking, startVoiceDictation } from './mediaVoiceUtils.js';
+import { readFilesAsAttachments, speakText, stopSpeaking, startVoiceDictation, formatResponseToHtml } from './mediaVoiceUtils.js';
 
 const EMPTY_SCHEMA = {
   coleccion: 'nuevo_catalogo',
@@ -1468,7 +1468,10 @@ export default function App() {
                       {ragSpeaking ? 'Detener' : 'Escuchar'}
                     </button>
                   </div>
-                  <div className="whitespace-pre-wrap text-slate-200 leading-relaxed">{ragAnswer}</div>
+                  <div
+                    className="text-slate-200 leading-relaxed space-y-1"
+                    dangerouslySetInnerHTML={{ __html: formatResponseToHtml(ragAnswer) }}
+                  />
                 </div>
               )}
             </div>

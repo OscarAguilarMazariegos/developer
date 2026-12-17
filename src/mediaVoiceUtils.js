@@ -51,6 +51,92 @@ export async function readFilesAsAttachments(fileList) {
   return results;
 }
 
+export function formatResponseToHtml(rawText) {
+  const esc = (s) =>
+    String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+  const formatInline = (s) =>
+    esc(s)
+      .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-800/80 text-sky-300 font-mono text-[11px]">$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-slate-100">$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em class="italic">$1</em>');
+
+  const lines = String(rawText || '').split('\n');
+  const out = [];
+  let inList = false;
+  let listType = 'ul';
+  let inCode = false;
+  let codeLines = [];
+
+  const closeList = () => {
+    if (inList) {
+      out.push(`</${listType}>`);
+      inList = false;
+    }
+  };
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('```')) {
+      closeList();
+      if (!inCode) {
+        inCode = true;
+        codeLines = [];
+      } else {
+        out.push(`<pre class="my-2 p-2.5 rounded-lg border border-slate-800 bg-slate-950 text-[11px] font-mono text-sky-200 overflow-x-auto">${esc(codeLines.join('\n'))}</pre>`);
+        inCode = false;
+      }
+      continue;
+    }
+    if (inCode) {
+      codeLines.push(line);
+      continue;
+    }
+    if (!trimmed) {
+      closeList();
+      continue;
+    }
+    const hMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (hMatch) {
+      closeList();
+      out.push(`<h4 class="font-bold text-sky-300 text-xs mt-2.5 mb-1">${formatInline(hMatch[2])}</h4>`);
+      continue;
+    }
+    const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+    if (ulMatch) {
+      if (!inList || listType !== 'ul') {
+        closeList();
+        listType = 'ul';
+        inList = true;
+        out.push('<ul class="list-disc pl-4 space-y-1 my-1">');
+      }
+      out.push(`<li>${formatInline(ulMatch[1])}</li>`);
+      continue;
+    }
+    const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+    if (olMatch) {
+      if (!inList || listType !== 'ol') {
+        closeList();
+        listType = 'ol';
+        inList = true;
+        out.push('<ol class="list-decimal pl-4 space-y-1 my-1">');
+      }
+      out.push(`<li>${formatInline(olMatch[1])}</li>`);
+      continue;
+    }
+    closeList();
+    out.push(`<p class="mb-1.5 leading-relaxed">${formatInline(trimmed)}</p>`);
+  }
+  closeList();
+  if (inCode && codeLines.length) {
+    out.push(`<pre class="my-2 p-2.5 rounded-lg border border-slate-800 bg-slate-950 text-[11px] font-mono text-sky-200 overflow-x-auto">${esc(codeLines.join('\n'))}</pre>`);
+  }
+  return out.join('');
+}
+
 export function stopSpeaking() {
   if (typeof window !== 'undefined' && window.speechSynthesis) {
     window.speechSynthesis.cancel();
@@ -62,6 +148,8 @@ export function speakText(rawText, { onStart, onEnd } = {}) {
   window.speechSynthesis.cancel();
   const clean = String(rawText || '')
     .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|&amp;|&lt;|&gt;|&quot;|&#39;/g, ' ')
     .replace(/[#*_`>]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
