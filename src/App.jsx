@@ -52,6 +52,7 @@ function mapAtlasThemeToConverter(atlasTheme) {
   if (atlasTheme === 'iphone-glass') return 'iphone-glass';
   if (
     atlasTheme === 'bento-keynote' ||
+    atlasTheme === 'bento-equidad' ||
     atlasTheme === 'linear-raycast' ||
     atlasTheme === 'macos-sonoma' ||
     atlasTheme === 'cyberpunk-hud' ||
@@ -999,6 +1000,7 @@ export default function App() {
                               { id: 'android-material', label: 'Android Material You' },
                               { id: 'ubuntu-yaru', label: 'Ubuntu Yaru Dark' },
                               { id: 'meta-social', label: 'Meta Social' },
+                              { id: 'bento-equidad', label: 'Bento La Equidad' },
                             ]
                         ).map((t) => (
                           <option key={t.id} value={t.id}>

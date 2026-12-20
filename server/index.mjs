@@ -535,6 +535,7 @@ const server = http.createServer(async (req, res) => {
         { id: 'android-material', label: 'Android Material You', orden: 11 },
         { id: 'ubuntu-yaru', label: 'Ubuntu Yaru Dark', orden: 12 },
         { id: 'meta-social', label: 'Meta Social', orden: 13 },
+        { id: 'bento-equidad', label: 'Bento La Equidad', orden: 14 },
       ];
       try {
         const govDb = await getGovernanceDb();
