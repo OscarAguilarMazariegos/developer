@@ -33,6 +33,7 @@ import GitPanelModal from './components/GitPanelModal.jsx';
 import { getSkinTheme } from './themeSkins.js';
 import { groupSkillsByTech } from './skillsTech.js';
 import { readFilesAsAttachments, speakText, stopSpeaking, startVoiceDictation, formatResponseToHtml } from './mediaVoiceUtils.js';
+import { getInjectedThemeConfig } from './styles/injectedThemes.js';
 
 const EMPTY_SCHEMA = {
   coleccion: 'nuevo_catalogo',
@@ -49,6 +50,17 @@ function mapAtlasThemeToConverter(atlasTheme) {
   if (atlasTheme === 'macos') return 'macos';
   if (atlasTheme === 'bento' || atlasTheme === 'tabler') return 'bento';
   if (atlasTheme === 'iphone-glass') return 'iphone-glass';
+  if (
+    atlasTheme === 'bento-keynote' ||
+    atlasTheme === 'linear-raycast' ||
+    atlasTheme === 'macos-sonoma' ||
+    atlasTheme === 'cyberpunk-hud' ||
+    atlasTheme === 'android-material' ||
+    atlasTheme === 'ubuntu-yaru'
+  ) {
+    return 'bento';
+  }
+  if (atlasTheme === 'meta-social') return 'macos';
   return atlasTheme || 'legacy';
 }
 
@@ -189,12 +201,41 @@ export default function App() {
       .catch(() => setProgramExpediente(null));
   }, [selectedProgram?.slug, activeScope, iframeKey]);
 
+  const applyThemeToIframe = () => {
+    try {
+      const win = iframeRef.current?.contentWindow;
+      const doc = iframeRef.current?.contentDocument;
+      if (!win) return;
+      const targetTheme = mapAtlasThemeToConverter(atlasTheme);
+      win.postMessage({ type: 'FMB_CHANGE_THEME', theme: targetTheme }, '*');
+
+      if (doc && doc.head && doc.body) {
+        const styleId = 'atlas-injected-glass-theme';
+        let styleEl = doc.getElementById(styleId);
+        doc.body.classList.remove('atlas-glass', 'atlas-skin');
+        const injectedCfg = getInjectedThemeConfig(atlasTheme);
+        if (injectedCfg) {
+          doc.body.classList.add(injectedCfg.bodyClass);
+          if (!styleEl) {
+            styleEl = doc.createElement('style');
+            styleEl.id = styleId;
+            doc.head.appendChild(styleEl);
+          }
+          styleEl.textContent = injectedCfg.css;
+        } else if (styleEl) {
+          styleEl.remove();
+        }
+      }
+    } catch {
+      // Cross-origin or unloading frame
+    }
+  };
+
   const attachIframeErrorMonitor = () => {
     try {
       const win = iframeRef.current?.contentWindow;
       if (!win) return;
-      const targetTheme = mapAtlasThemeToConverter(atlasTheme);
-      win.postMessage({ type: 'FMB_CHANGE_THEME', theme: targetTheme }, '*');
+      applyThemeToIframe();
       if (win.__omniaErrorMonitorAttached) return;
       win.__omniaErrorMonitorAttached = true;
 
@@ -334,10 +375,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    const win = iframeRef.current?.contentWindow;
-    if (!win) return;
-    const targetTheme = mapAtlasThemeToConverter(atlasTheme);
-    win.postMessage({ type: 'FMB_CHANGE_THEME', theme: targetTheme }, '*');
+    applyThemeToIframe();
   }, [atlasTheme]);
 
   const handleActivateProfile = async (profileId) => {
@@ -948,12 +986,19 @@ export default function App() {
                         {(atlasThemes.length
                           ? atlasThemes
                           : [
+                              { id: 'iphone-glass', label: 'iPhone Glass' },
                               { id: 'legado', label: 'Legado' },
                               { id: 'macos', label: 'macOS' },
                               { id: 'bento', label: 'Bento' },
-                              { id: 'acordeon', label: 'Acordeón' },
-                              { id: 'iphone-glass', label: 'iPhone Glass' },
                               { id: 'tabler', label: 'Tabler Web' },
+                              { id: 'acordeon', label: 'Acordeón' },
+                              { id: 'bento-keynote', label: 'Bento Keynote' },
+                              { id: 'linear-raycast', label: 'Linear / Raycast' },
+                              { id: 'macos-sonoma', label: 'macOS Sonoma Glass' },
+                              { id: 'cyberpunk-hud', label: 'Cyberpunk Neon HUD' },
+                              { id: 'android-material', label: 'Android Material You' },
+                              { id: 'ubuntu-yaru', label: 'Ubuntu Yaru Dark' },
+                              { id: 'meta-social', label: 'Meta Social' },
                             ]
                         ).map((t) => (
                           <option key={t.id} value={t.id}>

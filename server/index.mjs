@@ -528,6 +528,13 @@ const server = http.createServer(async (req, res) => {
         { id: 'bento', label: 'Bento', orden: 4 },
         { id: 'tabler', label: 'Tabler Web', orden: 5 },
         { id: 'acordeon', label: 'Acordeón', orden: 6 },
+        { id: 'bento-keynote', label: 'Bento Keynote', orden: 7 },
+        { id: 'linear-raycast', label: 'Linear / Raycast', orden: 8 },
+        { id: 'macos-sonoma', label: 'macOS Sonoma Glass', orden: 9 },
+        { id: 'cyberpunk-hud', label: 'Cyberpunk Neon HUD', orden: 10 },
+        { id: 'android-material', label: 'Android Material You', orden: 11 },
+        { id: 'ubuntu-yaru', label: 'Ubuntu Yaru Dark', orden: 12 },
+        { id: 'meta-social', label: 'Meta Social', orden: 13 },
       ];
       try {
         const govDb = await getGovernanceDb();
@@ -536,9 +543,14 @@ const server = http.createServer(async (req, res) => {
           .find({ activo: { $ne: false } })
           .sort({ orden: 1 })
           .toArray();
-        const themes = docs.length
-          ? docs.map((t) => ({ id: t.id, label: t.label || t.id, orden: t.orden || 0 }))
-          : fallback;
+        const byId = new Map();
+        for (const t of docs) {
+          byId.set(t.id, { id: t.id, label: t.label || t.id, orden: t.orden || 0 });
+        }
+        for (const f of fallback) {
+          if (!byId.has(f.id)) byId.set(f.id, f);
+        }
+        const themes = Array.from(byId.values()).sort((a, b) => (a.orden || 99) - (b.orden || 99));
         return sendJson(res, 200, { themes });
       } catch {
         return sendJson(res, 200, { themes: fallback });
