@@ -92,7 +92,7 @@ export async function processCollabRequest({ method, urlPath, queryParams = {}, 
 
   if (method === 'GET' && urlPath === '/api/collab/feed') {
     const onlineCutoff = new Date(Date.now() - 75 * 1000);
-    const [notifications, unreadCount, tasks, onlineDocs, allUserDocs] = await Promise.all([
+    const [notifications, unreadCount, tasks, messages, onlineDocs, allUserDocs] = await Promise.all([
       db
         .collection('atlas_notifications')
         .find({ recipientUsername: username })
@@ -114,6 +114,17 @@ export async function processCollabRequest({ method, urlPath, queryParams = {}, 
         .limit(80)
         .toArray(),
       db
+        .collection('atlas_messages')
+        .find({
+          $or: [
+            { 'to.username': username },
+            { 'from.username': username },
+          ],
+        })
+        .sort({ createdAt: -1 })
+        .limit(40)
+        .toArray(),
+      db
         .collection('atlas_presence')
         .find({ lastSeenAt: { $gte: onlineCutoff } })
         .sort({ fullName: 1 })
@@ -131,6 +142,7 @@ export async function processCollabRequest({ method, urlPath, queryParams = {}, 
         unreadCount,
         notifications: notifications.map((n) => ({ ...n, id: String(n._id) })),
         tasks: tasks.map((t) => ({ ...t, id: String(t._id) })),
+        messages: messages.map((m) => ({ ...m, id: String(m._id) })),
         onlineUsers: onlineDocs.map((p) => ({
           username: p.username,
           fullName: p.fullName,
@@ -161,6 +173,37 @@ export async function processCollabRequest({ method, urlPath, queryParams = {}, 
       .collection('atlas_notifications')
       .countDocuments({ recipientUsername: username, read: false });
     return { status: 200, payload: { ok: true, unreadCount } };
+  }
+
+  if (method === 'POST' && urlPath === '/api/collab/messages') {
+    const recipientUsername = String(body.recipientUsername || '').trim().toLowerCase();
+    const message = String(body.message || '').trim();
+    if (!recipientUsername || !message) {
+      return { status: 400, payload: { error: 'Selecciona destinatario y escribe un mensaje.' } };
+    }
+    const targetUser = await db.collection('atlas_users').findOne({ username: recipientUsername });
+    const to = targetUser
+      ? { username: targetUser.username, fullName: targetUser.fullName || targetUser.username }
+      : { username: recipientUsername, fullName: recipientUsername };
+
+    const doc = {
+      from: { username, fullName },
+      to,
+      message,
+      sourceApp: appName,
+      createdAt: now,
+    };
+    const res = await db.collection('atlas_messages').insertOne(doc);
+    await pushNotification(db, {
+      recipientUsername: to.username,
+      title: `Mensaje de ${fullName}`,
+      message,
+      type: 'MESSAGE',
+      sourceApp: appName,
+      refId: String(res.insertedId),
+      createdBy: { username, fullName },
+    });
+    return { status: 201, payload: { message: { ...doc, _id: res.insertedId, id: String(res.insertedId) } } };
   }
 
   if (method === 'POST' && urlPath === '/api/collab/tasks') {

@@ -13,6 +13,7 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState([]);
   const [tasks, setTasks] = useState([]);
+  const [messagesList, setMessagesList] = useState([]);
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [allUsers, setAllUsers] = useState([]);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -20,6 +21,7 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
   const [toasts, setToasts] = useState([]);
 
   const [showNewTask, setShowNewTask] = useState(false);
+  const [composeKind, setComposeKind] = useState('TASK');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [assignedToUsername, setAssignedToUsername] = useState('');
@@ -52,6 +54,7 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
       setUnreadCount(Number(data.unreadCount || 0));
       setNotifications(list);
       setTasks(data.tasks || []);
+      setMessagesList(data.messages || []);
       setOnlineUsers(data.onlineUsers || []);
       setAllUsers(data.allUsers || []);
 
@@ -112,24 +115,31 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
 
   const handleCreateTask = async (e) => {
     e.preventDefault();
-    if (!title.trim() || !assignedToUsername) return;
+    if (!assignedToUsername) return;
+    if (composeKind === 'TASK' && !title.trim()) return;
+    if (composeKind === 'MESSAGE' && !description.trim()) return;
     setCreating(true);
     setTaskError('');
     try {
-      const res = await fetch('/api/collab/tasks', {
+      const endpoint = composeKind === 'MESSAGE' ? '/api/collab/messages' : '/api/collab/tasks';
+      const payload =
+        composeKind === 'MESSAGE'
+          ? { recipientUsername: assignedToUsername, message: description.trim(), sourceApp: 'developer' }
+          : {
+              title: title.trim(),
+              description: description.trim(),
+              assignedToUsername,
+              priority,
+              dueDate,
+              sourceApp: 'developer',
+            };
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim(),
-          assignedToUsername,
-          priority,
-          dueDate,
-          sourceApp: 'developer',
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'No se pudo crear la tarea.');
+      if (!res.ok) throw new Error(data.error || 'No se pudo enviar.');
       setTitle('');
       setDescription('');
       setDueDate('');
@@ -168,10 +178,10 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
           setNotifOpen(false);
         }}
         className="px-2.5 py-1 rounded-full border border-slate-700 bg-slate-800/70 hover:border-sky-500/40 text-slate-200 inline-flex items-center gap-1.5 cursor-pointer text-xs"
-        title="Tareas entre usuarios conectados (Developer ↔ Atlas)"
+        title="Mensajes y Tareas entre usuarios conectados (Developer ↔ Atlas)"
       >
         <CheckSquare className="w-3.5 h-3.5 text-sky-400" />
-        <span>Tareas</span>
+        <span>Mensajes / Tareas</span>
         {pendingTasksCount > 0 && (
           <span className="px-1.5 rounded-full text-[10px] font-bold bg-sky-500 text-slate-950">
             {pendingTasksCount}
@@ -225,7 +235,7 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
                     onClick={() => {
                       markRead(n.id);
                       setNotifOpen(false);
-                      if (n.type === 'TASK') setTasksOpen(true);
+                      if (n.type === 'TASK' || n.type === 'MESSAGE') setTasksOpen(true);
                       else if (onOpenTicketsTab) onOpenTicketsTab();
                     }}
                     className={`w-full text-left p-3 text-xs space-y-1 cursor-pointer ${
@@ -250,7 +260,7 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
         <aside className="fixed top-14 right-3 bottom-3 w-[calc(100vw-1.5rem)] sm:w-[440px] z-40 rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl flex flex-col overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
             <div>
-              <h3 className="text-xs font-bold text-slate-100">Tareas Colaborativas (Developer ↔ Atlas)</h3>
+              <h3 className="text-xs font-bold text-slate-100">Mensajes y Tareas (Developer ↔ Atlas)</h3>
               <p className="text-[11px] text-slate-400">{onlineUsers.length} usuario(s) conectado(s) ahora</p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -296,51 +306,77 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
 
             {showNewTask && (
               <form onSubmit={handleCreateTask} className="p-3 rounded-xl border border-slate-800 bg-slate-950/70 space-y-2.5">
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Título de la tarea *"
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-100"
-                  required
-                />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="flex gap-1.5">
+                  {[
+                    { id: 'TASK', label: 'Tarea' },
+                    { id: 'MESSAGE', label: 'Solo Mensaje' },
+                  ].map((k) => (
+                    <button
+                      key={k.id}
+                      type="button"
+                      onClick={() => setComposeKind(k.id)}
+                      className={`flex-1 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                        composeKind === k.id
+                          ? 'border-sky-500/60 bg-sky-500/20 text-sky-200'
+                          : 'border-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {k.label}
+                    </button>
+                  ))}
+                </div>
+                {composeKind === 'TASK' && (
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Título de la tarea *"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-100"
+                    required
+                  />
+                )}
+                <div className={composeKind === 'TASK' ? 'grid grid-cols-2 gap-2' : ''}>
                   <select
                     value={assignedToUsername}
                     onChange={(e) => setAssignedToUsername(e.target.value)}
-                    className="px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-100"
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-100"
                     required
                   >
-                    <option value="">Asignar a...</option>
+                    <option value="">Para usuario...</option>
                     {allUsers.map((u) => (
                       <option key={u.username} value={u.username}>
                         {u.fullName} (@{u.username})
                       </option>
                     ))}
                   </select>
-                  <select
-                    value={priority}
-                    onChange={(e) => setPriority(e.target.value)}
-                    className="px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-100"
-                  >
-                    <option value="BAJA">Baja</option>
-                    <option value="MEDIA">Media</option>
-                    <option value="ALTA">Alta</option>
-                    <option value="URGENTE">Urgente</option>
-                  </select>
+                  {composeKind === 'TASK' && (
+                    <select
+                      value={priority}
+                      onChange={(e) => setPriority(e.target.value)}
+                      className="px-2 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-100"
+                    >
+                      <option value="BAJA">Baja</option>
+                      <option value="MEDIA">Media</option>
+                      <option value="ALTA">Alta</option>
+                      <option value="URGENTE">Urgente</option>
+                    </select>
+                  )}
                 </div>
-                <input
-                  type="date"
-                  value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-100"
-                />
+                {composeKind === 'TASK' && (
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-100"
+                  />
+                )}
                 <textarea
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Instrucciones o detalle..."
+                  placeholder={composeKind === 'MESSAGE' ? 'Escribe tu mensaje directo *...' : 'Instrucciones o detalle...'}
                   className="w-full px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-100"
+                  required={composeKind === 'MESSAGE'}
                 />
                 <div className="flex justify-end gap-2">
                   <button
@@ -356,10 +392,25 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
                     className="px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Send className="w-3 h-3" />
-                    <span>{creating ? 'Enviando...' : 'Asignar Tarea'}</span>
+                    <span>{creating ? 'Enviando...' : composeKind === 'MESSAGE' ? 'Enviar Mensaje' : 'Asignar Tarea'}</span>
                   </button>
                 </div>
               </form>
+            )}
+
+            {messagesList.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mensajes Directos ({messagesList.length})</div>
+                {messagesList.slice(0, 10).map((m) => (
+                  <div key={m.id} className="p-2.5 rounded-xl border border-slate-800 bg-slate-950/60 text-xs space-y-1">
+                    <div className="flex items-center justify-between text-[10px] text-slate-400">
+                      <span><strong className="text-slate-200">{m.from?.fullName}</strong> → <strong className="text-slate-200">{m.to?.fullName}</strong></span>
+                      <span>{new Date(m.createdAt).toLocaleTimeString()}</span>
+                    </div>
+                    <div className="text-slate-200">{m.message}</div>
+                  </div>
+                ))}
+              </div>
             )}
 
             <div className="space-y-2">
