@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { MongoClient, ObjectId } from 'mongodb';
 import { verifySessionToken } from './authService.mjs';
+import { pushNotification, notifyCoordinators } from './collabService.mjs';
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017';
 const GOV_DB_NAME = process.env.ATLAS_GOVERNANCE_DB || 'atlas_governance';
@@ -205,6 +206,17 @@ export async function processTicketApiRequest({ method, urlPath, queryParams = {
     };
 
     const result = await ticketsCol.insertOne(doc);
+    await notifyCoordinators(db, {
+      title: `Nuevo ticket ${ticketNumber}`,
+      message: `${actor.fullName} reportó: ${titulo}`,
+      type: 'TICKET',
+      sourceApp: 'atlas',
+      refId: String(result.insertedId),
+      refNumber: ticketNumber,
+      moduloCodigo: doc.moduloCodigo,
+      createdBy: actor,
+      excludeUsername: actor.username,
+    });
     return {
       status: 201,
       payload: {
@@ -306,6 +318,17 @@ export async function processTicketApiRequest({ method, urlPath, queryParams = {
     );
 
     const updated = await ticketsCol.findOne({ _id: ticket._id });
+    await pushNotification(db, {
+      recipientUsername: asignadoA.username,
+      title: `Ticket asignado: ${ticket.ticketNumber}`,
+      message: `${actor.fullName} te asignó "${ticket.titulo}" (${nextPriority}).`,
+      type: 'TICKET',
+      sourceApp: 'developer',
+      refId: String(ticket._id),
+      refNumber: ticket.ticketNumber,
+      moduloCodigo: ticket.moduloCodigo,
+      createdBy: actor,
+    });
     return { status: 200, payload: { ticket: { ...updated, id: String(updated._id) } } };
   }
 
@@ -360,6 +383,22 @@ export async function processTicketApiRequest({ method, urlPath, queryParams = {
 
     await ticketsCol.updateOne({ _id: ticket._id }, updateDoc);
     const updated = await ticketsCol.findOne({ _id: ticket._id });
+    const creatorU = String(ticket.creadoPor?.username || '').toLowerCase();
+    const assigneeU = String(ticket.asignadoA?.username || '').toLowerCase();
+    const targetU = actor.username === creatorU ? assigneeU : creatorU;
+    if (targetU && targetU !== actor.username) {
+      await pushNotification(db, {
+        recipientUsername: targetU,
+        title: `Bitácora ${ticket.ticketNumber}`,
+        message: `${actor.fullName}: ${bitacoraEntry.mensaje}`,
+        type: 'BITACORA',
+        sourceApp: tipo === 'USUARIO' ? 'atlas' : 'developer',
+        refId: String(ticket._id),
+        refNumber: ticket.ticketNumber,
+        moduloCodigo: ticket.moduloCodigo,
+        createdBy: actor,
+      });
+    }
     return { status: 200, payload: { ticket: { ...updated, id: String(updated._id) } } };
   }
 
@@ -399,6 +438,31 @@ export async function processTicketApiRequest({ method, urlPath, queryParams = {
       { $set: setFields, $push: { bitacora: bitacoraEntry } }
     );
     const updated = await ticketsCol.findOne({ _id: ticket._id });
+    if (estado === 'EN_PRUEBAS_QA' && ticket.creadoPor?.username) {
+      await pushNotification(db, {
+        recipientUsername: ticket.creadoPor.username,
+        title: `Listo en Pruebas (QA): ${ticket.ticketNumber}`,
+        message: `Cambia a Pruebas (QA) en Atlas para validar "${ticket.titulo}" y dar tu aprobación.`,
+        type: 'QA',
+        sourceApp: 'developer',
+        refId: String(ticket._id),
+        refNumber: ticket.ticketNumber,
+        moduloCodigo: ticket.moduloCodigo,
+        createdBy: actor,
+      });
+    } else if ((estado === 'RESUELTO' || estado === 'EN_PROCESO') && ticket.asignadoA?.username && ticket.asignadoA.username !== actor.username) {
+      await pushNotification(db, {
+        recipientUsername: ticket.asignadoA.username,
+        title: `${estado === 'RESUELTO' ? 'QA Aprobado' : 'Devuelto de QA'}: ${ticket.ticketNumber}`,
+        message: `${actor.fullName}: ${bitacoraEntry.mensaje}`,
+        type: 'QA',
+        sourceApp: 'atlas',
+        refId: String(ticket._id),
+        refNumber: ticket.ticketNumber,
+        moduloCodigo: ticket.moduloCodigo,
+        createdBy: actor,
+      });
+    }
     return { status: 200, payload: { ticket: { ...updated, id: String(updated._id) } } };
   }
 

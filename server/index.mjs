@@ -31,6 +31,7 @@ import {
 } from './configService.mjs';
 import { authenticateUser, verifySessionToken } from './authService.mjs';
 import { handleDeveloperTicketsRequest } from './ticketsService.mjs';
+import { handleDeveloperCollabRequest } from './collabService.mjs';
 import {
   getGitStatus,
   gitCommit,
@@ -434,6 +435,12 @@ const server = http.createServer(async (req, res) => {
     if (urlPath === '/api/tickets' || urlPath.startsWith('/api/tickets/')) {
       const user = getRequestUser(req);
       const r = await handleDeveloperTicketsRequest({ req, parsedUrl, user });
+      return sendJson(res, r.status, r.payload);
+    }
+
+    if (urlPath.startsWith('/api/collab/')) {
+      const user = getRequestUser(req);
+      const r = await handleDeveloperCollabRequest({ req, parsedUrl, user });
       return sendJson(res, r.status, r.payload);
     }
 

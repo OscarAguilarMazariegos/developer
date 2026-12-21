@@ -32,6 +32,7 @@ import LandingLogin from './components/LandingLogin.jsx';
 import SkillsPlaybook from './components/SkillsPlaybook.jsx';
 import GitPanelModal from './components/GitPanelModal.jsx';
 import TicketsBacklogView from './components/TicketsBacklogView.jsx';
+import CollabPanel from './components/CollabPanel.jsx';
 import { getSkinTheme } from './themeSkins.js';
 import { groupSkillsByTech } from './skillsTech.js';
 import { readFilesAsAttachments, speakText, stopSpeaking, startVoiceDictation, formatResponseToHtml } from './mediaVoiceUtils.js';
@@ -769,6 +770,10 @@ export default function App() {
           <span className="px-2.5 py-1 rounded-full border border-slate-700 bg-slate-800/70 text-slate-300 font-mono">
             :{health?.port || 4180}
           </span>
+          <CollabPanel
+            currentUsername={authUser.username}
+            onOpenTicketsTab={() => setActiveTab('tickets')}
+          />
           <button
             type="button"
             onClick={() => setGitModalOpen(true)}
