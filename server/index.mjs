@@ -30,6 +30,7 @@ import {
   testSettingsPaths,
 } from './configService.mjs';
 import { authenticateUser, verifySessionToken } from './authService.mjs';
+import { handleDeveloperTicketsRequest } from './ticketsService.mjs';
 import {
   getGitStatus,
   gitCommit,
@@ -428,6 +429,12 @@ const server = http.createServer(async (req, res) => {
       const user = verifySessionToken(token);
       if (!user) return sendJson(res, 401, { authenticated: false });
       return sendJson(res, 200, { authenticated: true, user });
+    }
+
+    if (urlPath === '/api/tickets' || urlPath.startsWith('/api/tickets/')) {
+      const user = getRequestUser(req);
+      const r = await handleDeveloperTicketsRequest({ req, parsedUrl, user });
+      return sendJson(res, r.status, r.payload);
     }
 
     // Proxy del Dispatcher único (/api y /api/handshake) hacia el BFF de fmbconverter (auto-inicia en local si está apagado)

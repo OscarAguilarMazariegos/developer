@@ -6,6 +6,7 @@ import {
   Database,
   Eye,
   GitBranch,
+  Inbox,
   Layers,
   Loader2,
   LogOut,
@@ -30,6 +31,7 @@ import SettingsModal from './components/SettingsModal.jsx';
 import LandingLogin from './components/LandingLogin.jsx';
 import SkillsPlaybook from './components/SkillsPlaybook.jsx';
 import GitPanelModal from './components/GitPanelModal.jsx';
+import TicketsBacklogView from './components/TicketsBacklogView.jsx';
 import { getSkinTheme } from './themeSkins.js';
 import { groupSkillsByTech } from './skillsTech.js';
 import { readFilesAsAttachments, speakText, stopSpeaking, startVoiceDictation, formatResponseToHtml } from './mediaVoiceUtils.js';
@@ -829,6 +831,7 @@ export default function App() {
           { id: 'oraculo', label: `Oráculo RAG (${collections.length} colecciones)`, icon: Database },
           { id: 'skills', label: 'Skills Playbook', icon: Sparkles },
           { id: 'publisher', label: `Publicador Atlas (${modules.length} módulos)`, icon: Rocket },
+          { id: 'tickets', label: 'Tickets / Backlog', icon: Inbox },
           { id: 'antigravity', label: 'Antigravity MCP', icon: Cpu },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -1731,6 +1734,57 @@ export default function App() {
 }`}</pre>
             </div>
           </section>
+        )}
+
+        {activeTab === 'tickets' && (
+          <TicketsBacklogView
+            authFetch={authFetch}
+            onSendTicketToOraculo={(ticket) => {
+              const modCode = String(ticket.moduloCodigo || '').trim().toLowerCase();
+              if (modCode && modCode !== 'general') {
+                const match = programs.find(
+                  (p) =>
+                    String(p.moduleCode || '').toLowerCase() === modCode ||
+                    String(p.slug || '').toLowerCase() === modCode
+                );
+                if (match) {
+                  selectProgram(match, activeScope);
+                }
+              }
+              const filesDesc = (ticket.archivosDigitales || [])
+                .map(
+                  (f, i) =>
+                    `${i + 1}. Archivo: ${f.nombre} (${f.mimeType})\n   Explicación del usuario sobre esta evidencia: ${f.explicacionUsuario || 'Sin explicación específica.'}`
+                )
+                .join('\n');
+              const bitacoraTxt = (ticket.bitacora || [])
+                .map((b) => `- [${b.rol}] ${b.autorNombre || b.autor}: ${b.mensaje}`)
+                .join('\n');
+              const promptText =
+                `CASO DE SOPORTE AUTOMÁTICO ${ticket.ticketNumber} (Prioridad: ${ticket.prioridad})\n` +
+                `Título: ${ticket.titulo}\n` +
+                `Módulo reportado: ${ticket.moduloNombre || ticket.moduloCodigo} (${ticket.moduloCodigo})\n` +
+                `Reportado por: ${ticket.creadoPor?.fullName || ticket.creadoPor?.username}\n\n` +
+                `Descripción del caso:\n${ticket.descripcion || 'Ver explicaciones en las evidencias adjuntas.'}\n\n` +
+                (filesDesc ? `Archivo Digital adjunto (lee las imágenes/archivos adjuntos y la explicación de cada uno):\n${filesDesc}\n\n` : '') +
+                (bitacoraTxt ? `Bitácora previa:\n${bitacoraTxt}\n\n` : '') +
+                `Instrucción: Analiza la causa raíz técnica con base en las evidencias adjuntas y el código del módulo, y propón/prepara la solución concreta (parches o cambios exactos) para que el ingeniero de soporte solo confirme o dirija.`;
+              const atts = (ticket.archivosDigitales || [])
+                .filter((f) => f.dataBase64)
+                .map((f) => ({
+                  name: f.nombre,
+                  mimeType: f.mimeType || 'application/octet-stream',
+                  dataBase64: f.dataBase64,
+                }));
+              setCopilotOpen(true);
+              setActiveTab('designer');
+              setDiagnosePrompt({
+                id: Date.now(),
+                text: promptText,
+                attachments: atts,
+              });
+            }}
+          />
         )}
       </main>
       <SettingsModal

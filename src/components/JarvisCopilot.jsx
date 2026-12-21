@@ -146,7 +146,7 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
     if (externalPrompt.skillOverride) {
       setSelectedSkill(externalPrompt.skillOverride);
     }
-    sendPrompt(externalPrompt.text, externalPrompt.skillOverride);
+    sendPrompt(externalPrompt.text, externalPrompt.skillOverride, externalPrompt.attachments || null);
   }, [externalPrompt]);
 
   const handleFilesSelected = async (fileList) => {
@@ -198,13 +198,18 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
     });
   };
 
-  const sendPrompt = async (overrideText = null, overrideSkill = null) => {
+  const sendPrompt = async (overrideText = null, overrideSkill = null, overrideAttachments = null) => {
     const text = (overrideText ?? input).trim();
-    if (!text && attachments.length === 0) return;
+    const extraAtts = Array.isArray(overrideAttachments) ? overrideAttachments : [];
+    if (!text && attachments.length === 0 && extraAtts.length === 0) return;
     if (loading) return;
     const effectiveText = text || 'Analiza los archivos o imágenes adjuntas y dime qué cambios recomiendas o aplícalos.';
     const skillToUse = overrideSkill || selectedSkill;
-    const currentAttachments = overrideText ? [] : attachments;
+    const currentAttachments = overrideAttachments
+      ? extraAtts
+      : overrideText
+      ? []
+      : attachments;
 
     const userMsg = {
       role: 'user',
