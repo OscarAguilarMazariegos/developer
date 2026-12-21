@@ -180,11 +180,9 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
           setNotifOpen(false);
         }}
         className="px-2.5 py-1 rounded-full border border-slate-700 bg-slate-800/70 hover:border-sky-500/40 text-slate-200 inline-flex items-center gap-1.5 cursor-pointer text-xs"
-        title="Tareas entre usuarios conectados (Developer ↔ Atlas)"
         title="Mensajes y Tareas entre usuarios conectados (Developer ↔ Atlas)"
       >
         <CheckSquare className="w-3.5 h-3.5 text-sky-400" />
-        <span>Tareas</span>
         <span>Mensajes / Tareas</span>
         {pendingTasksCount > 0 && (
           <span className="px-1.5 rounded-full text-[10px] font-bold bg-sky-500 text-slate-950">
