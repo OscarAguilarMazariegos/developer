@@ -1738,7 +1738,16 @@ export default function App() {
 
         {activeTab === 'tickets' && (
           <TicketsBacklogView
-            authFetch={authFetch}
+            authFetch={(url, opts = {}) => {
+              const tok = localStorage.getItem('omnia_dev_token') || '';
+              return fetch(url, {
+                ...opts,
+                headers: {
+                  ...(opts.headers || {}),
+                  ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+                },
+              });
+            }}
             onSendTicketToOraculo={(ticket) => {
               const modCode = String(ticket.moduloCodigo || '').trim().toLowerCase();
               if (modCode && modCode !== 'general') {
