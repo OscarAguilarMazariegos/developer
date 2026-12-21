@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bell,
   Check,
@@ -115,6 +116,7 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
 
   const handleCreateTask = async (e) => {
     e.preventDefault();
+    if (!title.trim() || !assignedToUsername) return;
     if (!assignedToUsername) return;
     if (composeKind === 'TASK' && !title.trim()) return;
     if (composeKind === 'MESSAGE' && !description.trim()) return;
@@ -178,9 +180,11 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
           setNotifOpen(false);
         }}
         className="px-2.5 py-1 rounded-full border border-slate-700 bg-slate-800/70 hover:border-sky-500/40 text-slate-200 inline-flex items-center gap-1.5 cursor-pointer text-xs"
+        title="Tareas entre usuarios conectados (Developer ↔ Atlas)"
         title="Mensajes y Tareas entre usuarios conectados (Developer ↔ Atlas)"
       >
         <CheckSquare className="w-3.5 h-3.5 text-sky-400" />
+        <span>Tareas</span>
         <span>Mensajes / Tareas</span>
         {pendingTasksCount > 0 && (
           <span className="px-1.5 rounded-full text-[10px] font-bold bg-sky-500 text-slate-950">
@@ -196,7 +200,7 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
             setNotifOpen((p) => !p);
             setTasksOpen(false);
             if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
-              Notification.requestPermission().catch(() => {});
+              Notification.requestPermission().catch(() => { });
             }
           }}
           className="px-2.5 py-1 rounded-full border border-slate-700 bg-slate-800/70 hover:border-sky-500/40 text-slate-200 inline-flex items-center gap-1 cursor-pointer text-xs"
@@ -235,12 +239,12 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
                     onClick={() => {
                       markRead(n.id);
                       setNotifOpen(false);
+                      if (n.type === 'TASK') setTasksOpen(true);
                       if (n.type === 'TASK' || n.type === 'MESSAGE') setTasksOpen(true);
                       else if (onOpenTicketsTab) onOpenTicketsTab();
                     }}
-                    className={`w-full text-left p-3 text-xs space-y-1 cursor-pointer ${
-                      n.read ? 'opacity-70 bg-transparent' : 'bg-sky-500/10'
-                    }`}
+                    className={`w-full text-left p-3 text-xs space-y-1 cursor-pointer ${n.read ? 'opacity-70 bg-transparent' : 'bg-sky-500/10'
+                      }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-slate-100">{n.title}</span>
@@ -256,10 +260,11 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
         )}
       </div>
 
-      {tasksOpen && (
-        <aside className="fixed top-14 right-3 bottom-3 w-[calc(100vw-1.5rem)] sm:w-[440px] z-40 rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl flex flex-col overflow-hidden">
+      {tasksOpen && createPortal(
+        <aside className="fixed top-14 right-3 bottom-3 w-[calc(100vw-1.5rem)] sm:w-[440px] z-50 rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl flex flex-col overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
             <div>
+              <h3 className="text-xs font-bold text-slate-100">Tareas Colaborativas (Developer ↔ Atlas)</h3>
               <h3 className="text-xs font-bold text-slate-100">Mensajes y Tareas (Developer ↔ Atlas)</h3>
               <p className="text-[11px] text-slate-400">{onlineUsers.length} usuario(s) conectado(s) ahora</p>
             </div>
@@ -444,10 +449,11 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
               )}
             </div>
           </div>
-        </aside>
+        </aside>,
+        document.body
       )}
 
-      {toasts.length > 0 && (
+      {toasts.length > 0 && createPortal(
         <div className="fixed bottom-4 right-4 z-50 space-y-2 w-80 max-w-[calc(100vw-2rem)]">
           {toasts.map((t) => (
             <div key={t.id} className="p-3 rounded-xl border border-sky-500/60 bg-slate-900 shadow-2xl text-xs space-y-1">
@@ -470,7 +476,8 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
               <div className="text-[11px] text-slate-300">{t.message}</div>
             </div>
           ))}
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
