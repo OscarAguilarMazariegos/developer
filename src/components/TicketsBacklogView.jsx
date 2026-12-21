@@ -16,6 +16,7 @@ const STATUS_BADGES = {
   PENDIENTE_COORDINACION: { label: 'Pendiente Coordinación', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300' },
   ASIGNADO: { label: 'Asignado', cls: 'border-sky-500/40 bg-sky-500/15 text-sky-300' },
   EN_ANALISIS_ORACULO: { label: 'En Análisis Oráculo', cls: 'border-purple-500/40 bg-purple-500/15 text-purple-300' },
+  EN_PRUEBAS_QA: { label: 'En Pruebas (QA)', cls: 'border-yellow-500/40 bg-yellow-500/15 text-yellow-300' },
   EN_PROCESO: { label: 'En Proceso', cls: 'border-blue-500/40 bg-blue-500/15 text-blue-300' },
   RESUELTO: { label: 'Resuelto', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' },
   CERRADO: { label: 'Cerrado', cls: 'border-slate-500/40 bg-slate-500/15 text-slate-300' },

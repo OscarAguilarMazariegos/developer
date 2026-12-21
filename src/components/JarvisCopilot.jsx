@@ -52,7 +52,18 @@ function computeLineDiff(oldText = '', newText = '') {
   return out;
 }
 
-export default function JarvisCopilot({ currentModel, activeScope = 'root', externalPrompt = null, onApplySchema, onSaveSchema, onPatchesApplied, onCollapse, onOpenSettings }) {
+export default function JarvisCopilot({
+  currentModel,
+  activeScope = 'root',
+  externalPrompt = null,
+  activeTicket = null,
+  onSendToQa = null,
+  onApplySchema,
+  onSaveSchema,
+  onPatchesApplied,
+  onCollapse,
+  onOpenSettings,
+}) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [useRag, setUseRag] = useState(true);
@@ -65,6 +76,8 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
   const [selectedRole, setSelectedRole] = useState('senior_dev');
   const [loading, setLoading] = useState(false);
   const [applyingIdx, setApplyingIdx] = useState(null);
+  const [sendingQaIdx, setSendingQaIdx] = useState(null);
+  const [qaSentMap, setQaSentMap] = useState({});
   const [latestSnapshot, setLatestSnapshot] = useState(null);
   const [rollingBackLatest, setRollingBackLatest] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -721,17 +734,48 @@ export default function JarvisCopilot({ currentModel, activeScope = 'root', exte
                     {applyingIdx === idx ? 'Aplicando...' : 'Confirmar y Aplicar Cambios'}
                   </button>
                 ) : (
-                  m.backups?.length > 0 && (
-                    <button
-                      type="button"
-                      disabled={applyingIdx === idx}
-                      onClick={() => rollbackPlanPatches(idx, m.backups)}
-                      className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 text-amber-300 font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Undo2 className="w-3.5 h-3.5" />
-                      {applyingIdx === idx ? 'Revirtiendo...' : 'Deshacer (Restaurar copia)'}
-                    </button>
-                  )
+                  <div className="flex flex-wrap items-center gap-2">
+                    {m.backups?.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={applyingIdx === idx}
+                        onClick={() => rollbackPlanPatches(idx, m.backups)}
+                        className="px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-50 text-amber-300 font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Undo2 className="w-3.5 h-3.5" />
+                        {applyingIdx === idx ? 'Revirtiendo...' : 'Deshacer (Restaurar copia)'}
+                      </button>
+                    )}
+                    {activeTicket && onSendToQa && (
+                      <button
+                        type="button"
+                        disabled={sendingQaIdx === idx || Boolean(qaSentMap[idx])}
+                        onClick={async () => {
+                          setSendingQaIdx(idx);
+                          setError('');
+                          try {
+                            const info = await onSendToQa(activeTicket);
+                            setQaSentMap((prev) => ({
+                              ...prev,
+                              [idx]: info?.qaVersion || 'QA',
+                            }));
+                          } catch (err) {
+                            setError(err.message || 'No se pudo enviar a Pruebas (QA).');
+                          } finally {
+                            setSendingQaIdx(null);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-60 text-slate-950 font-semibold text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {sendingQaIdx === idx
+                          ? 'Enviando a QA...'
+                          : qaSentMap[idx]
+                          ? `Enviado a QA (${qaSentMap[idx]}) ✓`
+                          : 'Enviar a Pruebas (QA)'}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             )}

@@ -75,6 +75,7 @@ export default function App() {
   const [availableScopes, setAvailableScopes] = useState(['root', 'global']);
   const [activeScope, setActiveScope] = useState('root');
   const [selectedProgram, setSelectedProgram] = useState(null);
+  const [activeTicket, setActiveTicket] = useState(null);
   const [programTechFilter, setProgramTechFilter] = useState('ALL');
   const [programSearch, setProgramSearch] = useState('');
   const [programFileName, setProgramFileName] = useState('');
@@ -1395,6 +1396,53 @@ export default function App() {
                   currentModel={currentModel}
                   activeScope={activeScope}
                   externalPrompt={diagnosePrompt}
+                  activeTicket={activeTicket}
+                  onSendToQa={async (ticket) => {
+                    if (!ticket?.id) return;
+                    const modSlug = selectedProgram?.slug || ticket.moduloCodigo;
+                    let qaVersion = '';
+                    if (modSlug && String(modSlug).toLowerCase() !== 'general') {
+                      try {
+                        const pubRes = await fetch('/api/forms/publish-version', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            moduleCode: modSlug,
+                            activeScope,
+                            env: 'QA',
+                          }),
+                        });
+                        const pubData = await pubRes.json();
+                        if (pubRes.ok && pubData.version) {
+                          qaVersion = pubData.version;
+                        }
+                      } catch {
+                        // non-fatal
+                      }
+                    }
+                    const tok = localStorage.getItem('omnia_dev_token') || '';
+                    const stRes = await fetch(`/api/tickets/${encodeURIComponent(ticket.id)}/status`, {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+                      },
+                      body: JSON.stringify({
+                        estado: 'EN_PRUEBAS_QA',
+                        tipo: 'ORACULO',
+                        rol: 'ORACULO',
+                        comentario: `Solución aplicada por Oráculo y publicada en Pruebas (QA)${
+                          qaVersion ? ` (${qaVersion})` : ''
+                        }. Por favor cambia el selector de Atlas a "Pruebas (QA)" para validar este módulo y confirmar.`,
+                      }),
+                    });
+                    const stData = await stRes.json();
+                    if (!stRes.ok) {
+                      throw new Error(stData.error || 'No se pudo enviar a Pruebas (QA).');
+                    }
+                    setActiveTicket(stData.ticket || { ...ticket, estado: 'EN_PRUEBAS_QA' });
+                    return { qaVersion };
+                  }}
                   onCollapse={() => setCopilotOpen(false)}
                   onOpenSettings={() => setSettingsOpen(true)}
                   onPatchesApplied={() => setIframeKey((k) => k + 1)}
@@ -1785,6 +1833,7 @@ export default function App() {
                   mimeType: f.mimeType || 'application/octet-stream',
                   dataBase64: f.dataBase64,
                 }));
+              setActiveTicket(ticket);
               setCopilotOpen(true);
               setActiveTab('designer');
               setDiagnosePrompt({

@@ -1378,9 +1378,14 @@ const server = http.createServer(async (req, res) => {
 
       try {
         const govDb = await getGovernanceDb();
+        const isQaOnly = String(body.env || '').toUpperCase() === 'QA';
         await govDb.collection('atlas_modules').updateOne(
           { moduleCode: modName.toUpperCase() },
-          { $set: { updatedAt: new Date(), ultimaVersion: nextVersion } }
+          {
+            $set: isQaOnly
+              ? { updatedAt: new Date(), ultimaVersion: nextVersion, versionQa: nextVersion }
+              : { updatedAt: new Date(), ultimaVersion: nextVersion },
+          }
         );
       } catch {
         // non-fatal
