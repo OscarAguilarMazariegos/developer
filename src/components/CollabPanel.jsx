@@ -214,8 +214,8 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
           )}
         </button>
 
-        {notifOpen && (
-          <div className="fixed sm:absolute right-3 sm:right-0 top-14 sm:top-9 w-[calc(100vw-1.5rem)] sm:w-80 z-50 rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+        {notifOpen && createPortal(
+          <div className="fixed right-4 top-14 w-[calc(100vw-2rem)] sm:w-80 z-[9999] rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
             <div className="px-3 py-2.5 border-b border-slate-800 flex items-center justify-between">
               <span className="text-xs font-bold text-slate-100">Notificaciones ({unreadCount})</span>
               {unreadCount > 0 && (
@@ -256,7 +256,8 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
                 ))
               )}
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
 
