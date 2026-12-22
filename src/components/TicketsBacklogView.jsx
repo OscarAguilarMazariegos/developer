@@ -32,7 +32,7 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [selectedTicket, setSelectedTicket] = useState(null);
-  const [showClosed, setShowClosed] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('PENDIENTES');
   const [previewFile, setPreviewFile] = useState(null);
 
   // Coordinador assign state
@@ -59,8 +59,8 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
       setTickets(data.tickets || []);
       setEngineers(data.engineers || []);
       setIsCoordinator(Boolean(data.isCoordinator));
-      if (data.isCoordinator && scope === 'mine' && (data.tickets || []).length === 0) {
-        // No forzamos cambio, pero el coordinador puede cambiar a Por Coordinar / Todos
+      if (data.isCoordinator) {
+        setStatusFilter((prev) => (prev === 'PENDIENTES' ? 'ALL' : prev));
       }
     } catch (err) {
       setError(err.message);
@@ -304,30 +304,49 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div className="lg:col-span-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-3 space-y-2 max-h-[72vh] overflow-y-auto">
+        <div className="lg:col-span-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-3 space-y-2.5 max-h-[75vh] overflow-y-auto">
           {(() => {
             const isArchived = (t) => t.estado === 'CERRADO' || t.estado === 'DECLINADO';
-            const closedCount = tickets.filter(isArchived).length;
-            const visibleTickets = showClosed ? tickets : tickets.filter((t) => !isArchived(t));
+            const filterDefs = [
+              { id: 'ALL', label: 'Todos', count: tickets.length },
+              { id: 'PENDIENTES', label: 'Pendientes', count: tickets.filter((t) => !isArchived(t)).length },
+              { id: 'PENDIENTE_COORDINACION', label: 'Por Coord.', count: tickets.filter((t) => t.estado === 'PENDIENTE_COORDINACION').length },
+              { id: 'ASIGNADO', label: 'Asignados', count: tickets.filter((t) => t.estado === 'ASIGNADO').length },
+              { id: 'EN_ANALISIS_ORACULO', label: 'Oráculo', count: tickets.filter((t) => t.estado === 'EN_ANALISIS_ORACULO').length },
+              { id: 'EN_PROCESO', label: 'En Proceso', count: tickets.filter((t) => t.estado === 'EN_PROCESO').length },
+              { id: 'EN_PRUEBAS_QA', label: 'En QA', count: tickets.filter((t) => t.estado === 'EN_PRUEBAS_QA').length },
+              { id: 'RESUELTO', label: 'Resueltos', count: tickets.filter((t) => t.estado === 'RESUELTO').length },
+              { id: 'CERRADO', label: 'Cerrados', count: tickets.filter((t) => t.estado === 'CERRADO').length },
+              { id: 'DECLINADO', label: 'Declinados', count: tickets.filter((t) => t.estado === 'DECLINADO').length },
+            ];
+            const visibleTickets = tickets.filter((t) => {
+              if (statusFilter === 'ALL') return true;
+              if (statusFilter === 'PENDIENTES') return !isArchived(t);
+              return t.estado === statusFilter;
+            });
             return (
               <>
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    {showClosed ? `Todos (${tickets.length})` : `Pendientes (${visibleTickets.length})`}
-                  </div>
-                  {closedCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowClosed((p) => !p)}
-                      className="text-[11px] text-sky-400 hover:underline cursor-pointer"
-                    >
-                      {showClosed ? 'Solo pendientes' : `Ver cerrados (${closedCount})`}
-                    </button>
-                  )}
+                <div className="flex flex-wrap gap-1 pb-2 border-b border-slate-800">
+                  {filterDefs
+                    .filter((f) => f.id === 'ALL' || f.id === 'PENDIENTES' || f.count > 0 || statusFilter === f.id)
+                    .map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setStatusFilter(f.id)}
+                        className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold cursor-pointer transition-colors ${
+                          statusFilter === f.id
+                            ? 'border-sky-500/70 bg-sky-500/20 text-sky-200'
+                            : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {f.label} ({f.count})
+                      </button>
+                    ))}
                 </div>
                 {visibleTickets.length === 0 ? (
                   <div className="p-6 text-center text-xs text-slate-400">
-                    No hay tickets pendientes en esta vista.
+                    No hay tickets en este filtro.
                   </div>
                 ) : (
                   visibleTickets.map((t) => {
