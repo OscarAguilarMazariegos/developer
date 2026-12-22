@@ -20,6 +20,7 @@ const STATUS_BADGES = {
   EN_PROCESO: { label: 'En Proceso', cls: 'border-blue-500/40 bg-blue-500/15 text-blue-300' },
   RESUELTO: { label: 'Resuelto', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' },
   CERRADO: { label: 'Cerrado', cls: 'border-slate-500/40 bg-slate-500/15 text-slate-300' },
+  DECLINADO: { label: 'Declinado / Anulado', cls: 'border-rose-500/40 bg-rose-500/15 text-rose-300' },
 };
 
 export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo }) {
@@ -39,6 +40,7 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
   const [assignPriority, setAssignPriority] = useState('MEDIA');
   const [assignComment, setAssignComment] = useState('');
   const [assigning, setAssigning] = useState(false);
+  const [declining, setDeclining] = useState(false);
 
   // Bitácora / estado update
   const [replyMsg, setReplyMsg] = useState('');
@@ -118,6 +120,31 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
       setError(err.message);
     } finally {
       setAssigning(false);
+    }
+  };
+
+  const handleDeclineTicket = async () => {
+    if (!selectedTicket?.id) return;
+    setDeclining(true);
+    setError('');
+    try {
+      const res = await authFetch(
+        `/api/tickets/${encodeURIComponent(selectedTicket.id)}/decline`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ motivo: assignComment.trim() }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error al declinar el ticket.');
+      setAssignComment('');
+      setSelectedTicket(data.ticket);
+      loadTickets();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeclining(false);
     }
   };
 
@@ -279,8 +306,9 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-3 space-y-2 max-h-[72vh] overflow-y-auto">
           {(() => {
-            const closedCount = tickets.filter((t) => t.estado === 'CERRADO').length;
-            const visibleTickets = showClosed ? tickets : tickets.filter((t) => t.estado !== 'CERRADO');
+            const isArchived = (t) => t.estado === 'CERRADO' || t.estado === 'DECLINADO';
+            const closedCount = tickets.filter(isArchived).length;
+            const visibleTickets = showClosed ? tickets : tickets.filter((t) => !isArchived(t));
             return (
               <>
                 <div className="flex items-center justify-between gap-2 px-1">
@@ -401,14 +429,25 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
               )}
 
               {/* Panel de Coordinador */}
-              {isCoordinator && (
+              {isCoordinator && selectedTicket.estado !== 'CERRADO' && selectedTicket.estado !== 'DECLINADO' && (
                 <form
                   onSubmit={handleAssign}
                   className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-2.5"
                 >
-                  <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                    <UserCheck className="w-4 h-4" />
-                    <span>Panel de Coordinación (Revisar y Asignar)</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                      <UserCheck className="w-4 h-4" />
+                      <span>Panel de Coordinación (Revisar, Asignar o Declinar)</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={declining}
+                      onClick={handleDeclineTicket}
+                      className="px-2.5 py-1 rounded-lg border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                      title="Anular o declinar este ticket notificando al usuario"
+                    >
+                      {declining ? 'Declinando...' : 'Declinar / Anular'}
+                    </button>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <select

@@ -466,6 +466,63 @@ export async function processTicketApiRequest({ method, urlPath, queryParams = {
     return { status: 200, payload: { ticket: { ...updated, id: String(updated._id) } } };
   }
 
+  if (method === 'POST' && urlPath.startsWith('/api/tickets/') && urlPath.endsWith('/decline')) {
+    if (!coordinator) {
+      return {
+        status: 403,
+        payload: { error: 'Solo el rol Coordinador puede anular o declinar tickets.' },
+      };
+    }
+    const id = decodeURIComponent(urlPath.slice('/api/tickets/'.length, -'/decline'.length));
+    const ticket = await ticketsCol.findOne(toIdQuery(id));
+    if (!ticket) {
+      return { status: 404, payload: { error: 'Ticket no encontrado.' } };
+    }
+
+    const now = new Date();
+    const motivo = String(body.motivo || body.comentario || '').trim() || 'Ticket declinado / anulado por Coordinación.';
+    const bitacoraEntry = {
+      id: `bit_${crypto.randomBytes(6).toString('hex')}`,
+      autor: actor.username,
+      autorNombre: actor.fullName,
+      rol: 'COORDINADOR',
+      tipo: 'COORDINADOR',
+      mensaje: `Ticket declinado / anulado: ${motivo}`,
+      archivosIds: [],
+      createdAt: now,
+    };
+
+    await ticketsCol.updateOne(
+      { _id: ticket._id },
+      {
+        $set: {
+          estado: 'DECLINADO',
+          coordinadoPor: { username: actor.username, fullName: actor.fullName },
+          resolvedAt: now,
+          updatedAt: now,
+        },
+        $push: { bitacora: bitacoraEntry },
+      }
+    );
+    const updated = await ticketsCol.findOne({ _id: ticket._id });
+
+    if (ticket.creadoPor?.username) {
+      await pushNotification(db, {
+        recipientUsername: ticket.creadoPor.username,
+        title: `Ticket declinado: ${ticket.ticketNumber}`,
+        message: `${actor.fullName}: ${motivo}`,
+        type: 'TICKET',
+        sourceApp: 'developer',
+        refId: String(ticket._id),
+        refNumber: ticket.ticketNumber,
+        moduloCodigo: ticket.moduloCodigo,
+        createdBy: actor,
+      });
+    }
+
+    return { status: 200, payload: { ticket: { ...updated, id: String(updated._id) } } };
+  }
+
   if (method === 'POST' && urlPath.startsWith('/api/tickets/') && urlPath.endsWith('/promote-prod')) {
     const id = decodeURIComponent(urlPath.slice('/api/tickets/'.length, -'/promote-prod'.length));
     const ticket = await ticketsCol.findOne(toIdQuery(id));
