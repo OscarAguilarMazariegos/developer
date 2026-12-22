@@ -476,15 +476,33 @@ export async function processTicketApiRequest({ method, urlPath, queryParams = {
     const modCode = String(ticket.moduloCodigo || '').trim().toUpperCase();
     let promotedVersion = '';
     if (modCode && modCode !== 'GENERAL') {
-      const modDoc = await db.collection('atlas_modules').findOne({ moduleCode: modCode });
+      const modDoc = await db.collection('atlas_modules').findOne({
+        moduleCode: { $regex: `^${modCode}$`, $options: 'i' },
+      });
       if (modDoc) {
         promotedVersion = modDoc.versionQa || modDoc.ultimaVersion || modDoc.versionActiva || '';
+        if (!modDoc.versionQa) {
+          try {
+            const devPort = Number(process.env.PORT || 4180);
+            const pubRes = await fetch(`http://127.0.0.1:${devPort}/api/forms/publish-version`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ moduleCode: modCode }),
+            });
+            const pubData = await pubRes.json();
+            if (pubRes.ok && pubData.version) {
+              promotedVersion = pubData.version;
+            }
+          } catch {
+            // fallback to existing version
+          }
+        }
         await db.collection('atlas_modules').updateOne(
           { _id: modDoc._id },
           {
             $set: {
               estadoCertificacion: 'PRODUCCION',
-              ...(promotedVersion ? { versionActiva: promotedVersion } : {}),
+              ...(promotedVersion ? { versionActiva: promotedVersion, ultimaVersion: promotedVersion } : {}),
               updatedAt: new Date(),
             },
           }

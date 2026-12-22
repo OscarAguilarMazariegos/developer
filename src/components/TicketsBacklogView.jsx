@@ -31,6 +31,7 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [selectedTicket, setSelectedTicket] = useState(null);
+  const [showClosed, setShowClosed] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
 
   // Coordinador assign state
@@ -277,15 +278,31 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-3 space-y-2 max-h-[72vh] overflow-y-auto">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1">
-            Tickets ({tickets.length})
-          </div>
-          {tickets.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-400">
-              No hay tickets en esta vista.
-            </div>
-          ) : (
-            tickets.map((t) => {
+          {(() => {
+            const closedCount = tickets.filter((t) => t.estado === 'CERRADO').length;
+            const visibleTickets = showClosed ? tickets : tickets.filter((t) => t.estado !== 'CERRADO');
+            return (
+              <>
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    {showClosed ? `Todos (${tickets.length})` : `Pendientes (${visibleTickets.length})`}
+                  </div>
+                  {closedCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowClosed((p) => !p)}
+                      className="text-[11px] text-sky-400 hover:underline cursor-pointer"
+                    >
+                      {showClosed ? 'Solo pendientes' : `Ver cerrados (${closedCount})`}
+                    </button>
+                  )}
+                </div>
+                {visibleTickets.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-slate-400">
+                    No hay tickets pendientes en esta vista.
+                  </div>
+                ) : (
+                  visibleTickets.map((t) => {
               const st = STATUS_BADGES[t.estado] || STATUS_BADGES.PENDIENTE_COORDINACION;
               const active = selectedId === t.id;
               return (
@@ -312,10 +329,13 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
                     <span>{t.creadoPor?.fullName || t.creadoPor?.username}</span>
                     <span>{(t.archivosDigitales || []).length} archivo(s)</span>
                   </div>
-                </button>
-              );
-            })
-          )}
+                    </button>
+                  );
+                })
+                )}
+              </>
+            );
+          })()}
         </div>
 
         <div className="lg:col-span-8 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
