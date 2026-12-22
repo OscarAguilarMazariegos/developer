@@ -190,6 +190,7 @@ export async function processCollabRequest({ method, urlPath, queryParams = {}, 
       from: { username, fullName },
       to,
       message,
+      read: false,
       sourceApp: appName,
       createdAt: now,
     };
@@ -204,6 +205,19 @@ export async function processCollabRequest({ method, urlPath, queryParams = {}, 
       createdBy: { username, fullName },
     });
     return { status: 201, payload: { message: { ...doc, _id: res.insertedId, id: String(res.insertedId) } } };
+  }
+
+  if (method === 'POST' && urlPath === '/api/collab/messages/read') {
+    if (body.all) {
+      await db
+        .collection('atlas_messages')
+        .updateMany({ 'to.username': username, read: { $ne: true } }, { $set: { read: true } });
+    } else if (body.id && ObjectId.isValid(String(body.id))) {
+      await db
+        .collection('atlas_messages')
+        .updateOne({ _id: new ObjectId(String(body.id)), 'to.username': username }, { $set: { read: true } });
+    }
+    return { status: 200, payload: { ok: true } };
   }
 
   if (method === 'POST' && urlPath === '/api/collab/tasks') {

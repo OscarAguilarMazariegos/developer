@@ -23,6 +23,7 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
 
   const [showNewTask, setShowNewTask] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [msgFilter, setMsgFilter] = useState('UNREAD');
   const [composeKind, setComposeKind] = useState('TASK');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -152,6 +153,23 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
       setTaskError(err.message);
     } finally {
       setCreating(false);
+    }
+  };
+
+  const markMessageRead = async (msgId) => {
+    try {
+      const res = await fetch('/api/collab/messages/read', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ id: msgId }),
+      });
+      if (res.ok) {
+        setMessagesList((prev) =>
+          prev.map((m) => (m.id === msgId ? { ...m, read: true } : m))
+        );
+      }
+    } catch {
+      // ignore
     }
   };
 
@@ -404,39 +422,95 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
             )}
 
             {(() => {
-              const visibleMsgs = showHistory ? messagesList : messagesList.slice(0, 3);
+              const unreadMsgs = messagesList.filter((m) => !m.read);
+              const readMsgs = messagesList.filter((m) => Boolean(m.read));
+              const visibleMsgs =
+                msgFilter === 'UNREAD'
+                  ? unreadMsgs
+                  : msgFilter === 'READ'
+                  ? readMsgs
+                  : messagesList;
               const visibleTasks = showHistory ? tasks : tasks.filter((t) => t.status !== 'COMPLETADA');
-              const hiddenCount =
-                Math.max(0, messagesList.length - visibleMsgs.length) +
-                tasks.filter((t) => t.status === 'COMPLETADA').length;
+              const completedTasksCount = tasks.filter((t) => t.status === 'COMPLETADA').length;
               return (
                 <>
-                  {(hiddenCount > 0 || showHistory) && (
+                  {messagesList.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                          Mensajes ({visibleMsgs.length})
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {[
+                            { id: 'UNREAD', label: `No leídos (${unreadMsgs.length})` },
+                            { id: 'READ', label: `Leídos (${readMsgs.length})` },
+                            { id: 'ALL', label: `Todos (${messagesList.length})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setMsgFilter(f.id)}
+                              className={`px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${
+                                msgFilter === f.id
+                                  ? 'border-sky-500/60 bg-sky-500/20 text-sky-200'
+                                  : 'border-slate-800 text-slate-400'
+                              }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      {visibleMsgs.length === 0 ? (
+                        <div className="p-2 text-[11px] text-slate-400 text-center">
+                          {msgFilter === 'UNREAD' ? 'Sin mensajes no leídos.' : 'Sin mensajes leídos.'}
+                        </div>
+                      ) : (
+                        visibleMsgs.map((m) => {
+                          const canMarkRead =
+                            !m.read &&
+                            String(m.to?.username || '').toLowerCase() === String(currentUsername || '').toLowerCase();
+                          return (
+                            <div
+                              key={m.id}
+                              className={`p-2.5 rounded-xl border text-xs space-y-1 ${
+                                m.read
+                                  ? 'border-slate-800 bg-slate-950/60'
+                                  : 'border-sky-500/50 bg-sky-500/10'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between text-[10px] text-slate-400">
+                                <span><strong className="text-slate-200">{m.from?.fullName}</strong> → <strong className="text-slate-200">{m.to?.fullName}</strong></span>
+                                <span>{new Date(m.createdAt).toLocaleTimeString()}</span>
+                              </div>
+                              <div className="text-slate-200">{m.message}</div>
+                              {canMarkRead && (
+                                <div className="flex justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => markMessageRead(m.id)}
+                                    className="text-[10px] font-semibold text-sky-400 hover:underline cursor-pointer"
+                                  >
+                                    Marcar leído
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+
+                  {(completedTasksCount > 0 || showHistory) && (
                     <div className="flex justify-end">
                       <button
                         type="button"
                         onClick={() => setShowHistory((p) => !p)}
                         className="text-[11px] text-sky-400 hover:underline cursor-pointer"
                       >
-                        {showHistory ? 'Ver solo pendientes y recientes' : `Ver anteriores / completadas (${hiddenCount})`}
+                        {showHistory ? 'Solo tareas pendientes' : `Ver tareas completadas (${completedTasksCount})`}
                       </button>
-                    </div>
-                  )}
-
-                  {visibleMsgs.length > 0 && (
-                    <div className="space-y-1.5">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                        Mensajes Directos ({visibleMsgs.length})
-                      </div>
-                      {visibleMsgs.map((m) => (
-                        <div key={m.id} className="p-2.5 rounded-xl border border-slate-800 bg-slate-950/60 text-xs space-y-1">
-                          <div className="flex items-center justify-between text-[10px] text-slate-400">
-                            <span><strong className="text-slate-200">{m.from?.fullName}</strong> → <strong className="text-slate-200">{m.to?.fullName}</strong></span>
-                            <span>{new Date(m.createdAt).toLocaleTimeString()}</span>
-                          </div>
-                          <div className="text-slate-200">{m.message}</div>
-                        </div>
-                      ))}
                     </div>
                   )}
 
