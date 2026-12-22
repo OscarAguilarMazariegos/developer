@@ -44,6 +44,7 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
   const [nextStatus, setNextStatus] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
   const [sendingToOraculo, setSendingToOraculo] = useState(false);
+  const [promotingProd, setPromotingProd] = useState(false);
 
   const loadTickets = useCallback(async () => {
     setLoading(true);
@@ -175,6 +176,30 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
       setError(err.message);
     } finally {
       setSendingToOraculo(false);
+    }
+  };
+
+  const handlePromoteToProd = async () => {
+    if (!selectedTicket?.id) return;
+    setPromotingProd(true);
+    setError('');
+    try {
+      const res = await authFetch(
+        `/api/tickets/${encodeURIComponent(selectedTicket.id)}/promote-prod`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'No se pudo publicar en Producción.');
+      if (data.ticket) setSelectedTicket(data.ticket);
+      loadTickets();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setPromotingProd(false);
     }
   };
 
@@ -330,6 +355,28 @@ export default function TicketsBacklogView({ authFetch, onSendTicketToOraculo })
               {selectedTicket.descripcion && (
                 <div className="p-3 rounded-xl border border-slate-800 bg-slate-950/70 text-xs text-slate-200 whitespace-pre-wrap">
                   {selectedTicket.descripcion}
+                </div>
+              )}
+
+              {selectedTicket.estado === 'RESUELTO' && (
+                <div className="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-bold text-emerald-300">
+                      El usuario aprobó la solución en Pruebas (QA)
+                    </div>
+                    <div className="text-[11px] text-emerald-200/80">
+                      Ya puedes promover la versión QA a Producción y cerrar definitivamente el ciclo del ticket.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={promotingProd}
+                    onClick={handlePromoteToProd}
+                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{promotingProd ? 'Publicando...' : 'Publicar en Producción y Cerrar Ticket'}</span>
+                  </button>
                 </div>
               )}
 

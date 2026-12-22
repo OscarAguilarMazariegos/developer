@@ -466,6 +466,80 @@ export async function processTicketApiRequest({ method, urlPath, queryParams = {
     return { status: 200, payload: { ticket: { ...updated, id: String(updated._id) } } };
   }
 
+  if (method === 'POST' && urlPath.startsWith('/api/tickets/') && urlPath.endsWith('/promote-prod')) {
+    const id = decodeURIComponent(urlPath.slice('/api/tickets/'.length, -'/promote-prod'.length));
+    const ticket = await ticketsCol.findOne(toIdQuery(id));
+    if (!ticket) {
+      return { status: 404, payload: { error: 'Ticket no encontrado.' } };
+    }
+
+    const modCode = String(ticket.moduloCodigo || '').trim().toUpperCase();
+    let promotedVersion = '';
+    if (modCode && modCode !== 'GENERAL') {
+      const modDoc = await db.collection('atlas_modules').findOne({ moduleCode: modCode });
+      if (modDoc) {
+        promotedVersion = modDoc.versionQa || modDoc.ultimaVersion || modDoc.versionActiva || '';
+        await db.collection('atlas_modules').updateOne(
+          { _id: modDoc._id },
+          {
+            $set: {
+              estadoCertificacion: 'PRODUCCION',
+              ...(promotedVersion ? { versionActiva: promotedVersion } : {}),
+              updatedAt: new Date(),
+            },
+          }
+        );
+      }
+    }
+
+    const now = new Date();
+    const bitacoraEntry = {
+      id: `bit_${crypto.randomBytes(6).toString('hex')}`,
+      autor: actor.username,
+      autorNombre: actor.fullName,
+      rol: coordinator ? 'COORDINADOR' : 'SOPORTE',
+      tipo: coordinator ? 'COORDINADOR' : 'SOPORTE',
+      mensaje: `Cambio publicado oficialmente en Producción${
+        promotedVersion ? ` (${promotedVersion})` : ''
+      }. Ticket cerrado.`,
+      archivosIds: [],
+      createdAt: now,
+    };
+
+    await ticketsCol.updateOne(
+      { _id: ticket._id },
+      {
+        $set: { estado: 'CERRADO', resolvedAt: ticket.resolvedAt || now, updatedAt: now },
+        $push: { bitacora: bitacoraEntry },
+      }
+    );
+    const updated = await ticketsCol.findOne({ _id: ticket._id });
+
+    if (ticket.creadoPor?.username) {
+      await pushNotification(db, {
+        recipientUsername: ticket.creadoPor.username,
+        title: `Publicado en Producción: ${ticket.ticketNumber}`,
+        message: `${actor.fullName} publicó la corrección${
+          promotedVersion ? ` (${promotedVersion})` : ''
+        } en Producción y cerró el ticket.`,
+        type: 'TICKET',
+        sourceApp: 'developer',
+        refId: String(ticket._id),
+        refNumber: ticket.ticketNumber,
+        moduloCodigo: ticket.moduloCodigo,
+        createdBy: actor,
+      });
+    }
+
+    return {
+      status: 200,
+      payload: {
+        ticket: { ...updated, id: String(updated._id) },
+        promotedVersion,
+      },
+    };
+  }
+
   return { status: 404, payload: { error: 'Ruta de tickets no encontrada.' } };
 }
 
