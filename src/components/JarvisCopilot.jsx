@@ -228,6 +228,8 @@ export default function JarvisCopilot({
       role: 'user',
       text: effectiveText,
       attachmentNames: currentAttachments.map((a) => a.name),
+      skillOverride: skillToUse || null,
+      attachmentsPayload: currentAttachments,
     };
     const nextHistory = [...messages, userMsg];
     setMessages(nextHistory);
@@ -276,6 +278,11 @@ export default function JarvisCopilot({
           activeSkills: data.activeSkills || [],
           detectedTech: data.detectedTech || '',
           model: data.model,
+          retryMeta: {
+            text: effectiveText,
+            skill: skillToUse || null,
+            attachments: currentAttachments,
+          },
         },
       ];
       setMessages(nextMsgs);
@@ -621,6 +628,25 @@ export default function JarvisCopilot({
                   {speakingIdx === idx ? 'Detener' : 'Escuchar'}
                 </button>
               )}
+              {(m.role === 'user' || m.retryMeta) && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    const meta = m.retryMeta || {
+                      text: m.text,
+                      skill: m.skillOverride || null,
+                      attachments: m.attachmentsPayload || [],
+                    };
+                    sendPrompt(meta.text, meta.skill, meta.attachments);
+                  }}
+                  title="Reintentar esta consulta en Oráculo"
+                  className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-900 hover:border-amber-500/40 text-amber-300 text-[10px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+                  Reintentar
+                </button>
+              )}
               {m.ragSummary && (
                 <span className="text-[10px] text-emerald-400 font-mono">
                   RAG: {m.ragSummary.coleccionesAcsel} acsel · {m.ragSummary.nodeFiles} node · {m.ragSummary.dotnetFiles} .net
@@ -633,7 +659,7 @@ export default function JarvisCopilot({
                 className="text-slate-200 leading-relaxed space-y-1"
                 dangerouslySetInnerHTML={{
                   __html: formatResponseToHtml(
-                    (m.plan || m.schema) ? m.text.replace(/```json[\s\S]*?```/gi, '').trim() : m.text
+                    (m.plan || m.schema) ? m.text.replace(/```(?:json)?[\s\S]*?```/gi, '').trim() : m.text
                   ),
                 }}
               />

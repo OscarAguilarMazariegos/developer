@@ -30,13 +30,26 @@ async function fetchGeminiWithTimeout(url, options, timeoutMs = 300_000) {
 
 function extractJsonBlocks(text) {
   const blocks = [];
-  const regex = /```json\s*([\s\S]*?)```/gi;
+  const raw = String(text || '');
+  const regex = /```(?:json)?\s*([\s\S]*?)```/gi;
   let m;
-  while ((m = regex.exec(String(text || ''))) !== null) {
+  while ((m = regex.exec(raw)) !== null) {
     try {
       blocks.push(JSON.parse(m[1]));
     } catch {
       // ignore invalid json block
+    }
+  }
+  if (blocks.length === 0) {
+    const startIdx = raw.indexOf('{');
+    const endIdx = raw.lastIndexOf('}');
+    if (startIdx !== -1 && endIdx > startIdx) {
+      const candidate = raw.slice(startIdx, endIdx + 1);
+      try {
+        blocks.push(JSON.parse(candidate));
+      } catch {
+        // ignore
+      }
     }
   }
   const schema = blocks.find((b) => b && typeof b === 'object' && Array.isArray(b.fields)) || null;
@@ -359,7 +372,7 @@ ${userPrompt}`;
   let lastVerifiedPatches = null;
   let finalText = '';
 
-  for (let step = 0; step < 10; step++) {
+  for (let step = 0; step < 7; step++) {
     const res = await fetchGeminiWithTimeout(
       url,
       {
@@ -398,7 +411,7 @@ ${userPrompt}`;
         verifiedOk = true;
         lastVerifiedPatches = Array.isArray(args?.patches) ? args.patches : null;
       }
-      if (step >= 5 && name !== 'verify_patches') {
+      if (step >= 4 && name !== 'verify_patches') {
         toolResult._hint = 'Ya tienes suficiente contexto. Genera tus parches y llama a verify_patches ahora.';
       }
       responseParts.push({
@@ -444,7 +457,10 @@ ${userPrompt}`;
   }
 
   let { schema, plan } = extractJsonBlocks(finalText);
-  if (plan?.patches?.length) {
+  if ((!plan || !plan.patches?.length) && lastVerifiedPatches?.length) {
+    plan = { summary: 'Solución verificada por Oráculo', patches: lastVerifiedPatches };
+    verifiedOk = true;
+  } else if (plan?.patches?.length) {
     const check = await executeAgentTool('verify_patches', { patches: plan.patches }, { roots, activeScope });
     if (check.allOk) {
       verifiedOk = true;
