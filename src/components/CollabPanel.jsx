@@ -118,7 +118,6 @@ export default function CollabPanel({ currentUsername = '', onOpenTicketsTab = n
 
   const handleCreateTask = async (e) => {
     e.preventDefault();
-    if (!title.trim() || !assignedToUsername) return;
     if (!assignedToUsername) return;
     if (composeKind === 'TASK' && !title.trim()) return;
     if (composeKind === 'MESSAGE' && !description.trim()) return;
